@@ -2,8 +2,10 @@
 
 import { ChevronRight, Mail, Moon, ShieldCheck, Sun } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { type FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/shared/brand-logo";
+import { API_BASE_URL, readApiError } from "@/lib/auth-api";
 
 const heroImage = "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1200&q=85";
 
@@ -13,13 +15,44 @@ const benefits = [
 ];
 
 export default function LoginPage() {
+  const router = useRouter();
   const [dark, setDark] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice("Login service is not connected yet. Your form is ready for the Better Auth endpoint.");
+    setNotice("");
+    setError("");
+    setIsSubmitting(true);
+    const formData = new FormData(event.currentTarget);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          email: String(formData.get("email") || "").trim(),
+          password: String(formData.get("password") || ""),
+          rememberMe: formData.get("remember") === "on",
+          callbackURL: `${window.location.origin}/`,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response, "Unable to sign in. Check your email and password."));
+      }
+
+      setNotice("Signed in successfully. Redirecting...");
+      router.push("/");
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : "Unable to sign in. Check your email and password.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -82,15 +115,16 @@ export default function LoginPage() {
 
                 <div className="flex items-center justify-between gap-3 pt-1 text-[10px]">
                   <label className="flex items-center gap-2 text-[#718f89] dark:text-[#b5d7ce]"><input type="checkbox" name="remember" className="size-3 accent-[#0e766a]" /> Remember Me</label>
-                  <button type="button" onClick={() => setNotice("Password reset will be available when the auth API is connected.")} className="font-semibold text-[#0e766a] hover:underline dark:text-[#83dfc2]">Forgot Password?</button>
+                  <button type="button" onClick={() => { setError(""); setNotice("Password reset will be available when the auth API is connected."); }} className="font-semibold text-[#0e766a] hover:underline dark:text-[#83dfc2]">Forgot Password?</button>
                 </div>
 
-                <button type="submit" className="h-10 w-full rounded-lg bg-[#116d64] text-xs font-bold text-white shadow-sm transition hover:bg-[#095d54] focus:outline-none focus:ring-2 focus:ring-[#78ddc1] focus:ring-offset-2 dark:bg-[#157b70] dark:hover:bg-[#189887]">Sign In</button>
+                {error && <p role="alert" className="rounded-lg border border-[#efc7c7] bg-[#fff5f5] px-3 py-2 text-[10px] font-semibold leading-4 text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2b6b6]">{error}</p>}
+                <button type="submit" disabled={isSubmitting} className="h-10 w-full rounded-lg bg-[#116d64] text-xs font-bold text-white shadow-sm transition hover:bg-[#095d54] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#78ddc1] focus:ring-offset-2 dark:bg-[#157b70] dark:hover:bg-[#189887]">{isSubmitting ? "Signing In..." : "Sign In"}</button>
                 {notice && <p role="status" className="rounded-lg border border-[#cce9df] bg-[#effaf6] px-3 py-2 text-[10px] leading-4 text-[#267267] dark:border-[#2d665c] dark:bg-[#164c46] dark:text-[#b9e5d6]">{notice}</p>}
               </form>
 
               <div className="my-5 flex items-center gap-3 text-[9px] text-[#8ba49e] dark:text-[#9bc5ba]"><span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" />Or continue with<span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" /></div>
-              <button type="button" onClick={() => setNotice("Google sign-in will be available when the auth provider is connected.")} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#dcebe7] bg-white text-[11px] font-semibold text-[#315f5a] transition hover:bg-[#f1faf7] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-[#d1f1e7] dark:hover:bg-[#1b574f]"><span className="text-sm font-bold text-[#4285f4]">G</span> Continue with Google</button>
+              <button type="button" onClick={() => { setError(""); setNotice("Google sign-in will be available when the auth provider is connected."); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#dcebe7] bg-white text-[11px] font-semibold text-[#315f5a] transition hover:bg-[#f1faf7] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-[#d1f1e7] dark:hover:bg-[#1b574f]"><span className="text-sm font-bold text-[#4285f4]">G</span> Continue with Google</button>
               <p className="mt-5 text-center text-[10px] text-[#718f89] dark:text-[#b5d7ce]">Don&apos;t have an account? <Link href="/register" className="font-bold text-[#0e766a] hover:underline dark:text-[#83dfc2]">Create an account</Link></p>
             </div>
           </div>
