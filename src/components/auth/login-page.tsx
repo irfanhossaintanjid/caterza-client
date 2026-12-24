@@ -1,0 +1,103 @@
+"use client";
+
+import { ChevronRight, Mail, Moon, ShieldCheck, Sun } from "lucide-react/dist/cjs/lucide-react.js";
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import BrandLogo from "@/components/shared/brand-logo";
+
+const heroImage = "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1200&q=85";
+
+const benefits = [
+  ["Fixed-Price Catering Packages", "Compare clear per-person menus for weddings, corporate events, and family gatherings."],
+  ["Organized Event Bookings", "Submit booking requests, review event details, and coordinate directly with caterers."],
+];
+
+export default function LoginPage() {
+  const [dark, setDark] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice("Login service is not connected yet. Your form is ready for the Better Auth endpoint.");
+  }
+
+  return (
+    <main className={dark ? "dark min-h-screen bg-[#092f2c] text-[#effff9]" : "min-h-screen bg-[#f5fbf9] text-[#0b3f3b]"}>
+      <div className="flex min-h-screen flex-col lg:flex-row">
+        <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#0b403c] via-[#0d5a51] to-[#087b6b] px-8 py-8 text-white lg:flex lg:w-[46%] lg:flex-col lg:px-10 xl:px-14">
+          <div className="absolute -right-24 -top-24 size-72 rounded-full border border-white/10" />
+          <div className="absolute -bottom-36 -left-24 size-80 rounded-full border border-[#72dfbd]/20" />
+          <BrandLogo dark priority />
+
+          <div className="relative z-10 flex flex-1 flex-col justify-center py-12">
+            <span className="mb-5 h-1 w-10 rounded-full bg-[#62d9b6]" />
+            <h1 className="max-w-md text-4xl font-bold leading-[1.05] tracking-[-.045em] xl:text-5xl">Welcome back to Caterza</h1>
+            <p className="mt-4 max-w-md text-sm leading-6 text-[#c0e7dc]">Your next memorable event starts here. Sign in to manage your catering experience.</p>
+
+            <div className="mt-8 overflow-hidden rounded-2xl border border-white/15 bg-[#0b4843] shadow-[0_20px_60px_rgba(2,43,39,.25)]">
+              <div className="h-44 bg-cover bg-center sm:h-48" role="img" aria-label="Catering professionals serving a special event" style={{ backgroundImage: `url(${heroImage})` }} />
+              <div className="flex items-center justify-between gap-3 bg-[#0a3d39]/90 px-4 py-3 text-[10px] font-semibold text-[#d7f7ed]">
+                <span>Curated Catering For Every Occasion</span>
+                <span className="text-[#78e1bf]">Caterza Marketplace</span>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {benefits.map(([title, description]) => (
+                <div key={title} className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#0a453f]/75 px-4 py-3">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-[#19a88d] text-white">×</span>
+                  <div><p className="text-xs font-bold">{title}</p><p className="mt-1 text-[10px] leading-4 text-[#b5ded3]">{description}</p></div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <p className="relative z-10 text-[10px] text-[#b8e4d8]">Caterza — Online Catering Service Marketplace</p>
+        </section>
+
+        <section className="relative flex min-h-screen flex-1 flex-col bg-[#f5fbf9] dark:bg-[#092f2c]">
+          <div className="flex items-center justify-between px-5 py-5 lg:absolute lg:right-5 lg:top-5 lg:left-5 lg:px-0">
+            <div className="lg:hidden"><BrandLogo dark={dark} priority /></div>
+            <button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="ml-auto grid size-9 place-items-center rounded-lg border border-[#d7ebe5] bg-white text-[#0d655c] shadow-sm transition hover:bg-[#e3f5ef] dark:border-[#2d625b] dark:bg-[#103f3b] dark:text-[#b9e5d6] dark:hover:bg-[#124741]">
+              {dark ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+          </div>
+
+          <div className="mx-auto flex w-full max-w-md flex-1 items-center px-5 py-8 sm:px-8 lg:max-w-lg lg:px-12">
+            <div className="w-full rounded-2xl border border-[#deebe7] bg-white p-5 shadow-[0_16px_45px_rgba(24,91,80,.08)] dark:border-[#24544e] dark:bg-[#12443f] sm:p-7">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold tracking-[-.035em] text-[#0b403c] dark:text-white">Welcome Back</h2>
+                <p className="mt-1 text-xs text-[#718f89] dark:text-[#b5d7ce]">Sign in to continue to your Caterza account.</p>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]"><label htmlFor="email">Email Address</label>
+                  <span className="relative mt-2 block"><Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={14} /><input id="email" name="email" type="email" autoComplete="email" required placeholder="Enter your email address" className="h-10 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-3 text-xs font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /></span>
+                </div>
+
+                <div className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]"><label htmlFor="password">Password</label>
+                  <span className="relative mt-2 block"><ShieldCheck className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={14} /><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required placeholder="Enter your password" className="h-10 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-14 text-xs font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-semibold text-[#769791] hover:text-[#0d766a] dark:text-[#9bc8bd] dark:hover:text-[#8ee1c4]">{showPassword ? "Hide" : "Show"}</button></span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1 text-[10px]">
+                  <label className="flex items-center gap-2 text-[#718f89] dark:text-[#b5d7ce]"><input type="checkbox" name="remember" className="size-3 accent-[#0e766a]" /> Remember Me</label>
+                  <button type="button" onClick={() => setNotice("Password reset will be available when the auth API is connected.")} className="font-semibold text-[#0e766a] hover:underline dark:text-[#83dfc2]">Forgot Password?</button>
+                </div>
+
+                <button type="submit" className="h-10 w-full rounded-lg bg-[#116d64] text-xs font-bold text-white shadow-sm transition hover:bg-[#095d54] focus:outline-none focus:ring-2 focus:ring-[#78ddc1] focus:ring-offset-2 dark:bg-[#157b70] dark:hover:bg-[#189887]">Sign In</button>
+                {notice && <p role="status" className="rounded-lg border border-[#cce9df] bg-[#effaf6] px-3 py-2 text-[10px] leading-4 text-[#267267] dark:border-[#2d665c] dark:bg-[#164c46] dark:text-[#b9e5d6]">{notice}</p>}
+              </form>
+
+              <div className="my-5 flex items-center gap-3 text-[9px] text-[#8ba49e] dark:text-[#9bc5ba]"><span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" />Or continue with<span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" /></div>
+              <button type="button" onClick={() => setNotice("Google sign-in will be available when the auth provider is connected.")} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#dcebe7] bg-white text-[11px] font-semibold text-[#315f5a] transition hover:bg-[#f1faf7] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-[#d1f1e7] dark:hover:bg-[#1b574f]"><span className="text-sm font-bold text-[#4285f4]">G</span> Continue with Google</button>
+              <p className="mt-5 text-center text-[10px] text-[#718f89] dark:text-[#b5d7ce]">Don&apos;t have an account? <Link href="/register" className="font-bold text-[#0e766a] hover:underline dark:text-[#83dfc2]">Create an account</Link></p>
+            </div>
+          </div>
+
+          <Link href="/" className="mx-auto mb-6 inline-flex items-center gap-1 text-[10px] font-semibold text-[#718f89] transition hover:text-[#0e766a] dark:text-[#a6c9bf] dark:hover:text-[#83dfc2]"><ChevronRight className="rotate-180" size={12} /> Back to Caterza Home</Link>
+        </section>
+      </div>
+    </main>
+  );
+}
