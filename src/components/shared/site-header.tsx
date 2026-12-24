@@ -1,9 +1,10 @@
 "use client";
 
-import { ChefHat, Menu, Moon, Sun, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { Menu, Moon, Sun, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import BrandLogo from "./brand-logo";
 
 const navigation = [
   { href: "/", label: "Home" },
@@ -13,14 +14,7 @@ const navigation = [
 ];
 
 function Logo({ inverse = false }: { inverse?: boolean }) {
-  return (
-    <Link href="/" className={`inline-flex items-center gap-2 text-sm font-bold tracking-tight ${inverse ? "text-white" : "text-[#0d4945]"}`}>
-      <span className={`grid size-7 place-items-center rounded-lg ${inverse ? "bg-[#81dfc2] text-[#073b38]" : "bg-[#d4f4e9] text-[#0d665b]"}`}>
-        <ChefHat size={16} strokeWidth={2.5} />
-      </span>
-      Caterza
-    </Link>
-  );
+  return <BrandLogo dark={inverse} priority />;
 }
 
 function isCurrentRoute(pathname: string, href: string) {
