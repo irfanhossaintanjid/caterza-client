@@ -18,14 +18,18 @@ const initialPagination: CatalogPagination = {
   limit: pageSize,
 };
 
-export default function PackagesPage() {
+type PackagesPageProps = {
+  initialCategory?: string;
+};
+
+export default function PackagesPage({ initialCategory }: PackagesPageProps) {
   const [dark, setDark] = useState(false);
   const [packages, setPackages] = useState<CatalogPackage[]>([]);
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [pagination, setPagination] = useState(initialPagination);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All categories");
+  const [category, setCategory] = useState(initialCategory?.trim() || "All categories");
   const [guestRange, setGuestRange] = useState("");
   const [priceRange, setPriceRange] = useState("");
   const [sort, setSort] = useState("featured");
