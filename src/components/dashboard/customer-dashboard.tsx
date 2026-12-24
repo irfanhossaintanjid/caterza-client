@@ -1,0 +1,155 @@
+"use client";
+
+import { CalendarDays, CheckCircle2, ChevronRight, Menu, Moon, Search, ShieldCheck, Sparkles, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useAuthSession } from "@/lib/auth-session";
+import { fetchCustomerDashboard, type CustomerDashboardBooking, type CustomerDashboardData } from "@/lib/customer-dashboard-api";
+
+function formatMoney(amount: number) {
+  return `৳${amount.toLocaleString("en-BD", { maximumFractionDigits: 0 })}`;
+}
+
+function formatEventDate(value: string | null) {
+  if (!value) return { date: "Not scheduled", year: "" };
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.getTime())) return { date: value, year: "" };
+
+  return {
+    date: parsedDate.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+    year: parsedDate.toLocaleDateString("en-US", { year: "numeric" }),
+  };
+}
+
+function statusClass(status: string) {
+  if (["confirmed", "completed", "paid"].includes(status)) return "border-[#b9e6d7] bg-[#e9faf3] text-[#267267] dark:border-[#2d665c] dark:bg-[#164c46] dark:text-[#9de5cc]";
+  if (["pending", "preparation", "in_progress"].includes(status)) return "border-[#f0dfb9] bg-[#fff8e9] text-[#a4772b] dark:border-[#755b2b] dark:bg-[#493c20] dark:text-[#f2ce7d]";
+  if (["rejected", "cancelled", "failed"].includes(status)) return "border-[#efc7c7] bg-[#fff3f3] text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2a9a9]";
+  return "border-[#dcebe7] bg-[#f5fbf9] text-[#708c87] dark:border-[#31544b] dark:bg-[#16433f] dark:text-[#b8d0c7]";
+}
+
+function statusLabel(status: string) {
+  return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function AccountAvatar({ data }: { data: CustomerDashboardData }) {
+  return <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[#b9ddd3] bg-[#dff5ed] text-[#0d7165] dark:border-[#39766c] dark:bg-[#1b574f] dark:text-[#9de5cc]">
+    {data.user.image ? (
+      // Profile image URLs come from the authenticated dashboard response.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={data.user.image} alt="" className="size-full object-cover" />
+    ) : <ShieldCheck size={17} />}
+  </span>;
+}
+
+function StatCard({ icon: Icon, label, value, helper }: { icon: typeof ShieldCheck; label: string; value: string | number; helper: string }) {
+  return <article className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-sm dark:border-[#285951] dark:bg-[#16443f]">
+    <div className="flex items-start justify-between gap-3"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><Icon size={15} /></span><span className="rounded-full bg-[#effaf6] px-2 py-1 text-[8px] font-bold text-[#3b9b83] dark:bg-[#1b574f] dark:text-[#9de5cc]">All time</span></div>
+    <p className="mt-4 text-2xl font-bold tracking-[-.04em]">{value}</p>
+    <p className="mt-1 text-[10px] font-bold">{label}</p>
+    <p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">{helper}</p>
+  </article>;
+}
+
+function BookingRow({ booking }: { booking: CustomerDashboardBooking }) {
+  const eventDate = formatEventDate(booking.eventDate);
+
+  return <tr className="border-t border-[#edf3f1] dark:border-[#285951]">
+    <td className="px-4 py-3.5"><p className="font-semibold text-[#173f3a] dark:text-white">{booking.packageName}</p><p className="mt-1 text-[9px] text-[#8aa39d]">#{booking.bookingNumber}</p></td>
+    <td className="px-4 py-3.5 text-[#56756e]"><span className="block">{eventDate.date}</span><span className="text-[9px] text-[#8aa39d]">{eventDate.year}</span></td>
+    <td className="px-4 py-3.5 text-[#56756e]">{booking.guestCount ?? "—"}<span className="ml-1 text-[9px] text-[#8aa39d]">guests</span></td>
+    <td className="px-4 py-3.5 font-semibold text-[#173f3a] dark:text-white">{formatMoney(booking.totalAmount)}</td>
+    <td className="px-4 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></td>
+    <td className="px-4 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></td>
+    <td className="px-4 py-3.5"><button type="button" className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</button></td>
+  </tr>;
+}
+
+function BookingCard({ booking }: { booking: CustomerDashboardBooking }) {
+  const eventDate = formatEventDate(booking.eventDate);
+
+  return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]">
+    <div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-bold">{booking.packageName}</p><p className="mt-1 text-[9px] text-[#8aa39d]">#{booking.bookingNumber}</p></div><span className={`rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></div>
+    <div className="mt-3 grid grid-cols-3 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Event</strong>{eventDate.date}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Guests</strong>{booking.guestCount ?? "—"}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(booking.totalAmount)}</span></div>
+    <p className="mt-3 text-[9px] text-[#718f89] dark:text-[#afd0c6]">Payment: <span className={`rounded-full border px-1.5 py-0.5 font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></p>
+  </article>;
+}
+
+export default function CustomerDashboard() {
+  const router = useRouter();
+  const [dark, setDark] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [data, setData] = useState<CustomerDashboardData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const { signOut } = useAuthSession();
+
+  useEffect(() => {
+    let active = true;
+
+    fetchCustomerDashboard()
+      .then((dashboard) => {
+        if (active) setData(dashboard);
+      })
+      .catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load your dashboard.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSignOut() {
+    await signOut();
+    router.push("/");
+    router.refresh();
+  }
+
+  const stats = data?.stats;
+  const dashboardName = data?.user.name || "Customer";
+  const statCards = [
+    [CalendarDays, "Total Bookings", stats?.totalBookings ?? 0, "All catering requests"],
+    [Sparkles, "Pending Requests", stats?.pendingRequests ?? 0, "Awaiting caterer reply"],
+    [CalendarDays, "Confirmed Bookings", stats?.confirmedBookings ?? 0, "Upcoming events ready"],
+    [CheckCircle2, "Completed Events", stats?.completedEvents ?? 0, "Successfully hosted events"],
+    [WalletCards, "Total Amount Paid", formatMoney(stats?.totalAmountPaid ?? 0), "Across settled bookings"],
+  ] as const;
+
+  return <main className={dark ? "dark min-h-screen bg-[#092f2c] text-[#effff9]" : "min-h-screen bg-[#f5fbf9] text-[#193936]"}>
+    <div className="flex min-h-screen">
+      {mobileOpen && <button type="button" aria-label="Close dashboard menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-[#062f2b]/40 lg:hidden" />}
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <div className="flex items-center justify-between px-2"><Link href="/" className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded-lg bg-[#dff7ed] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><Sparkles size={15} /></span><span className="text-sm font-bold">Caterza</span></Link><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close dashboard menu" className="rounded-lg p-1.5 text-[#6f9189] lg:hidden"><X size={18} /></button></div>
+        <nav className="mt-8 space-y-1 text-[11px] font-semibold" aria-label="Dashboard navigation">
+          <a href="#overview" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><ShieldCheck size={14} /> Dashboard</a>
+          <Link href="/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Sparkles size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
+          <a href="#bookings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><CalendarDays size={14} /> My Bookings</a>
+          <a href="#payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><WalletCards size={14} /> Payment History</a>
+          <a href="#profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><UsersRound size={14} /> My Profile</a>
+        </nav>
+        <button type="button" onClick={handleSignOut} className="mt-auto flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="border-b border-[#dce8e3] bg-white/90 px-5 py-3 backdrop-blur dark:border-[#285951] dark:bg-[#092f2c]/90 lg:px-8">
+          <div className="flex items-center justify-between gap-4"><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu" className="rounded-lg p-2 text-[#0d766a] lg:hidden"><Menu size={20} /></button><div className="min-w-0"><h1 className="truncate text-base font-bold tracking-[-.02em] sm:text-lg">Dashboard Overview</h1><p className="truncate text-[10px] text-[#78918c] dark:text-[#afd0c6]">Welcome back, {dashboardName}!</p></div><div className="ml-auto flex items-center gap-2"><label className="hidden items-center gap-2 rounded-lg bg-[#f0f6f4] px-3 py-2 text-[10px] text-[#8aa39d] sm:flex dark:bg-[#16443f]"><Search size={13} /><span className="sr-only">Search bookings</span><input placeholder="Search bookings..." className="w-32 bg-transparent outline-none placeholder:text-[#8aa39d]" /></label><button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#d7ebe5] text-[#0d766a] dark:border-[#2d625b] dark:text-[#a9ead5]">{dark ? <Sun size={14} /> : <Moon size={14} />}</button><button type="button" aria-label="Notifications" className="grid size-8 place-items-center rounded-lg border border-[#d7ebe5] text-[#0d766a] dark:border-[#2d625b] dark:text-[#a9ead5]"><Sparkles size={14} /></button>{data && <AccountAvatar data={data} />}</div></div>
+        </header>
+
+        <section id="overview" className="px-5 py-6 lg:px-8 lg:py-8">
+          {isLoading && <div className="rounded-2xl border border-[#dce8e3] bg-white px-6 py-16 text-center dark:border-[#285951] dark:bg-[#103b37]"><p className="text-sm font-semibold">Loading your dashboard...</p></div>}
+          {error && !isLoading && <div className="rounded-2xl border border-dashed border-[#e4b8b8] bg-white px-6 py-16 text-center dark:bg-[#103b37]"><p className="text-sm font-bold text-[#a44747]">{error}</p><Link href="/login" className="mt-4 inline-flex rounded-full bg-[#145b59] px-4 py-2 text-xs font-semibold text-white">Sign in to continue</Link></div>}
+          {!isLoading && !error && data && <>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{statCards.map(([Icon, label, value, helper]) => <StatCard key={label} icon={Icon} label={label} value={value} helper={helper} />)}</div>
+            <section id="bookings" className="mt-6 overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><div className="flex flex-col justify-between gap-3 border-b border-[#edf3f1] px-4 py-4 sm:flex-row sm:items-center dark:border-[#285951]"><div><h2 className="text-sm font-bold">Recent Bookings</h2><p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">Track your latest catering requests, event dates, and payment status.</p></div><a href="#bookings" className="text-[10px] font-semibold text-[#0d766a]">View all bookings <ChevronRight className="ml-1 inline" size={12} /></a></div>{data.recentBookings.length > 0 ? <><div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[760px] text-left text-[10px]"><thead className="bg-[#f8fcfb] text-[8px] font-bold uppercase tracking-[.08em] text-[#8aa39d] dark:bg-[#16443f]"><tr><th className="px-4 py-3">Package name</th><th className="px-4 py-3">Event date</th><th className="px-4 py-3">Guest count</th><th className="px-4 py-3">Total amount</th><th className="px-4 py-3">Booking status</th><th className="px-4 py-3">Payment status</th><th className="px-4 py-3">Action</th></tr></thead><tbody>{data.recentBookings.map((booking) => <BookingRow key={booking._id} booking={booking} />)}</tbody></table></div><div className="space-y-3 p-3 md:hidden">{data.recentBookings.map((booking) => <BookingCard key={booking._id} booking={booking} />)}</div></> : <div className="px-6 py-14 text-center"><CalendarDays size={24} className="mx-auto text-[#0d766a]" /><p className="mt-3 text-sm font-bold">No bookings yet</p><p className="mt-1 text-[11px] text-[#78918c] dark:text-[#afd0c6]">Explore a catering package and start planning your next event.</p><Link href="/packages" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white">Explore packages <ChevronRight size={13} /></Link></div>}</section>
+            <section id="payments" className="mt-6"><h2 className="text-sm font-bold">Quick Actions</h2><div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Link href="/packages" className="group rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#145b59] text-white"><Sparkles size={14} /></span><p className="mt-3 text-[11px] font-bold">Explore Packages <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Browse catering menus</p></Link><a href="#bookings" className="rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><CalendarDays size={14} /></span><p className="mt-3 text-[11px] font-bold">View My Bookings <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Manage event requests</p></a><a href="#payments" className="rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><WalletCards size={14} /></span><p className="mt-3 text-[11px] font-bold">Payment History <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Review paid bookings</p></a><a href="#profile" className="rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><UsersRound size={14} /></span><p className="mt-3 text-[11px] font-bold">Update Profile <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Edit account details</p></a></div></section>
+          </>}
+        </section>
+      </div>
+    </div>
+  </main>;
+}
