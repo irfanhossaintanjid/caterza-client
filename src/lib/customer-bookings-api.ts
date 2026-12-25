@@ -11,6 +11,7 @@ export type CustomerBooking = {
   totalAmount: number;
   bookingStatus: string;
   paymentStatus: string;
+  createdAt: string | null;
 };
 
 export type CustomerBookingDetails = CustomerBooking & {
@@ -114,6 +115,38 @@ export async function cancelCustomerBooking(bookingId: string) {
   if (!response.ok) {
     throw new Error(await readApiError(response, "Unable to cancel this booking."));
   }
+}
+
+export type CreateCustomerBookingInput = {
+  packageId: string;
+  eventType: string;
+  eventDate: string;
+  eventLocation: string;
+  guestCount: number;
+  specialRequirements: string;
+};
+
+export async function createCustomerBooking(input: CreateCustomerBookingInput, idempotencyKey: string) {
+  const response = await fetch(`${API_BASE_URL}/api/customer/bookings`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to submit your booking request."));
+  }
+
+  const payload = await response.json() as { data?: { _id?: string; bookingNumber?: string }; message?: string };
+  if (!payload.data?._id) {
+    throw new Error("The booking response was incomplete.");
+  }
+
+  return payload.data;
 }
 
 export async function fetchCustomerBooking(bookingId: string) {

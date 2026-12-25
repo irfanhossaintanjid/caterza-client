@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import BrandLogo from "@/components/shared/brand-logo";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchCustomerBooking, type CustomerBookingDetails as BookingDetails } from "@/lib/customer-bookings-api";
+import { initializeCustomerPayment } from "@/lib/customer-payments-api";
 
 const statusOptions = [
   "confirmed",
@@ -63,16 +64,36 @@ function AccountAvatar({ image, name }: { image?: string | null; name: string })
 }
 
 function ProgressTracker({ status }: { status: string }) {
+  const [bookingStatus, paymentStatus, bookingId] = status.split("|");
+  const [isPaying, setIsPaying] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
+  const canPay = bookingStatus === "completed" && ["unpaid", "failed"].includes(paymentStatus) && Boolean(bookingId);
+
+  async function handlePay() {
+    if (!bookingId || isPaying) return;
+    setIsPaying(true);
+    setPaymentError("");
+    try {
+      await initializeCustomerPayment(bookingId);
+    } catch (requestError: unknown) {
+      setPaymentError(requestError instanceof Error ? requestError.message : "Unable to start payment.");
+    } finally {
+      setIsPaying(false);
+    }
+  }
+
+  if (bookingStatus === "pending") return <section className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><h2 className="text-sm font-bold">Booking Progress</h2><div className="mt-4 rounded-lg bg-[#fff8e9] px-4 py-4 text-center dark:bg-[#493c20]"><p className="text-sm font-bold text-[#a4772b]">Pending</p><p className="mt-1 text-[10px] text-[#a4772b]">Awaiting manager approval</p></div></section>;
+  if (["rejected", "cancelled"].includes(bookingStatus)) return <section className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><h2 className="text-sm font-bold">Booking Progress</h2><div className="mt-4 rounded-lg bg-[#fff3f3] px-4 py-4 text-center dark:bg-[#3d2424]"><p className="text-sm font-bold text-[#a44747]">{statusLabel(bookingStatus)}</p><p className="mt-1 text-[10px] text-[#a44747]">This booking is in a terminal state.</p></div></section>;
   const steps = [
     ["confirmed", "Confirmed", "Partner accepted booking"],
     ["preparation", "Preparation", "Ingredients & menu prep"],
     ["in_progress", "In progress", "On-site catering service"],
     ["completed", "Completed", "Event service concluded"],
   ] as const;
-  const currentIndex = status === "completed" ? 3 : steps.findIndex(([step]) => step === status);
+  const currentIndex = bookingStatus === "completed" ? 3 : steps.findIndex(([step]) => step === bookingStatus);
   const normalizedIndex = currentIndex < 0 ? -1 : currentIndex;
 
-  return <section className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold">Event Progress Tracker</h2><p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">Real-time preparation and service milestones for your event.</p></div><span className="text-[9px] text-[#8aa39d]">Updated after each milestone</span></div><div className="mt-6 grid grid-cols-4 gap-2 sm:gap-4">{steps.map(([step, label, description], index) => { const active = index <= normalizedIndex; return <div key={step} className="relative min-w-0"><div className="flex items-center"><span className={`grid size-7 shrink-0 place-items-center rounded-full border text-[10px] font-bold ${active ? "border-[#0d766a] bg-[#0d766a] text-white" : "border-[#cfe5de] bg-[#f5fbf9] text-[#8aa39d] dark:border-[#376b62] dark:bg-[#16443f]"}`}>{active ? <CheckCircle2 size={13} /> : <CalendarDays size={12} />}</span>{index < steps.length - 1 && <span className={`ml-1 h-px flex-1 ${index < normalizedIndex ? "bg-[#0d766a]" : "bg-[#dce8e3] dark:bg-[#376b62]"}`} />}</div><p className={`mt-2 text-[9px] font-bold ${active ? "text-[#0d766a] dark:text-[#9de5cc]" : "text-[#78918c] dark:text-[#afd0c6]"}`}>{label}</p><p className="mt-1 text-[8px] leading-4 text-[#8aa39d]">{active ? description : "Pending"}</p></div>; })}</div></section>;
+  return <section className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold">Event Progress Tracker</h2><p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">Real-time preparation and service milestones for your event.</p></div><span className="text-[9px] text-[#8aa39d]">Updated after each milestone</span></div><div className="mt-6 grid grid-cols-4 gap-2 sm:gap-4">{steps.map(([step, label, description], index) => { const active = index <= normalizedIndex; return <div key={step} className="relative min-w-0"><div className="flex items-center"><span className={`grid size-7 shrink-0 place-items-center rounded-full border text-[10px] font-bold ${active ? "border-[#0d766a] bg-[#0d766a] text-white" : "border-[#cfe5de] bg-[#f5fbf9] text-[#8aa39d] dark:border-[#376b62] dark:bg-[#16443f]"}`}>{active ? <CheckCircle2 size={13} /> : <CalendarDays size={12} />}</span>{index < steps.length - 1 && <span className={`ml-1 h-px flex-1 ${index < normalizedIndex ? "bg-[#0d766a]" : "bg-[#dce8e3] dark:bg-[#376b62]"}`} />}</div><p className={`mt-2 text-[9px] font-bold ${active ? "text-[#0d766a] dark:text-[#9de5cc]" : "text-[#78918c] dark:text-[#afd0c6]"}`}>{label}</p><p className="mt-1 text-[8px] leading-4 text-[#8aa39d]">{active ? description : "Pending"}</p></div>; })}</div>{canPay && <div className="mt-5 border-t border-[#edf3f1] pt-4 dark:border-[#285951]"><button type="button" onClick={() => void handlePay()} disabled={isPaying} className="rounded-lg bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white disabled:opacity-60">{isPaying ? "Starting payment..." : "Pay now"}</button>{paymentError && <p role="alert" className="mt-2 rounded-lg border border-[#efc7c7] bg-[#fff5f5] px-3 py-2 text-[9px] font-semibold text-[#a44747] dark:bg-[#3d2424]">{paymentError}</p>}</div>}</section>;
 }
 
 function InfoItem({ label, value }: { label: string; value: string | number }) {
@@ -114,8 +135,9 @@ export default function CustomerBookingDetails({ id }: { id: string }) {
     router.refresh();
   }
 
+
   const displayName = getDisplayName(authUser?.name, authUser?.email);
-  const progressStatus = booking?.bookingStatus || "pending";
+  const progressStatus = booking ? `${booking.bookingStatus}|${booking.paymentStatus}|${booking._id}` : "pending";
 
   return <main className={dark ? "dark min-h-screen bg-[#092f2c] text-[#effff9]" : "min-h-screen bg-[#f5fbf9] text-[#193936]"}>
     <div className="flex min-h-screen">

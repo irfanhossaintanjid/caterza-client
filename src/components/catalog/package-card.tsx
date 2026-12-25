@@ -25,7 +25,7 @@ export default function PackageCard({ packageItem, customerMode = false }: { pac
         </div>
         <div className={customerMode ? "mt-4 grid grid-cols-2 gap-2" : "mt-4"}>
           <Link href={`/packages/${packageItem._id}`} className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#b9ddd3] px-2 py-2 text-[9px] font-bold text-[#0b766a] dark:border-[#34736b] dark:text-[#9de5cc]">View details <ArrowRight size={11} /></Link>
-          {customerMode && <Link href={`/packages/${packageItem._id}`} className="inline-flex items-center justify-center rounded-lg bg-[#145b59] px-2 py-2 text-[9px] font-bold text-white transition hover:bg-[#0c4947]">Book this package</Link>}
+          {customerMode && <Link href={`/dashboard/customer/bookings/new?packageId=${encodeURIComponent(packageItem._id)}`} className="inline-flex items-center justify-center rounded-lg bg-[#145b59] px-2 py-2 text-[9px] font-bold text-white transition hover:bg-[#0c4947]">Book this package</Link>}
         </div>
       </div>
     </article>

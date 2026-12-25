@@ -7,6 +7,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import BrandLogo from "@/components/shared/brand-logo";
 import { useAuthSession } from "@/lib/auth-session";
 import { cancelCustomerBooking, fetchCustomerBookings, type CustomerBooking, type CustomerBookingStats, type CustomerBookingsPagination, type CustomerBookingsResponse } from "@/lib/customer-bookings-api";
+import { initializeCustomerPayment } from "@/lib/customer-payments-api";
 
 const pageSize = 8;
 
@@ -88,20 +89,20 @@ function PackageThumbnail({ booking }: { booking: CustomerBooking }) {
   </span>;
 }
 
-function BookingActions({ booking, onCancel, isCancelling }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; isCancelling: boolean }) {
-  const canCancel = ["pending", "confirmed"].includes(booking.bookingStatus);
+function BookingActions({ booking, onCancel, onPay, isCancelling, isPaying }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; onPay?: (booking: CustomerBooking) => void; isCancelling: boolean; isPaying?: boolean }) {
+  const canCancel = booking.bookingStatus === "pending";
   const canTrack = ["preparation", "in_progress"].includes(booking.bookingStatus);
-  const canPay = booking.bookingStatus === "completed" && booking.paymentStatus !== "paid";
+  const canPay = booking.bookingStatus === "completed" && ["unpaid", "failed"].includes(booking.paymentStatus);
 
   return <div className="flex flex-wrap items-center gap-1.5">
     <Link href={`/dashboard/bookings/${booking._id}`} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link>
     {canCancel && <button type="button" onClick={() => onCancel(booking)} disabled={isCancelling} className="rounded-lg border border-[#efc7c7] px-2.5 py-2 text-[9px] font-bold text-[#a44747] transition hover:bg-[#fff3f3] disabled:cursor-wait disabled:opacity-60 dark:border-[#754646] dark:text-[#f2a9a9]">{isCancelling ? "Cancelling..." : "Cancel booking"}</button>}
     {canTrack && <button type="button" disabled title="Event tracking will be available when the tracking flow is implemented." className="cursor-not-allowed rounded-lg bg-[#dcebe7] px-2.5 py-2 text-[9px] font-bold text-[#78918c] dark:bg-[#285951] dark:text-[#a9c9c0]">Track event</button>}
-    {canPay && <button type="button" disabled title="Payment flow is not available yet." className="cursor-not-allowed rounded-lg bg-[#dcebe7] px-2.5 py-2 text-[9px] font-bold text-[#78918c] dark:bg-[#285951] dark:text-[#a9c9c0]">Pay now</button>}
+    {canPay && <button type="button" onClick={() => { if (onPay) { onPay(booking); return; } void initializeCustomerPayment(booking._id).catch((requestError: unknown) => { window.alert(requestError instanceof Error ? requestError.message : "Unable to start payment."); }); }} disabled={isPaying} className="rounded-lg bg-[#145b59] px-2.5 py-2 text-[9px] font-bold text-white disabled:cursor-wait disabled:opacity-60">{isPaying ? "Starting..." : "Pay now"}</button>}
   </div>;
 }
 
-function BookingRow({ booking, onCancel, isCancelling }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; isCancelling: boolean }) {
+function BookingRow({ booking, onCancel, onPay, isCancelling, isPaying }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; onPay?: (booking: CustomerBooking) => void; isCancelling: boolean; isPaying?: boolean }) {
   const eventDate = formatEventDate(booking.eventDate);
 
   return <tr className="border-t border-[#edf3f1] align-middle dark:border-[#285951]">
@@ -112,14 +113,14 @@ function BookingRow({ booking, onCancel, isCancelling }: { booking: CustomerBook
     <td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">{formatMoney(booking.totalAmount)}</td>
     <td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></td>
     <td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></td>
-    <td className="px-3 py-3.5"><BookingActions booking={booking} onCancel={onCancel} isCancelling={isCancelling} /></td>
+    <td className="px-3 py-3.5"><BookingActions booking={booking} onCancel={onCancel} onPay={onPay} isCancelling={isCancelling} isPaying={isPaying} /></td>
   </tr>;
 }
 
-function BookingCard({ booking, onCancel, isCancelling }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; isCancelling: boolean }) {
+function BookingCard({ booking, onCancel, onPay, isCancelling, isPaying }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; onPay?: (booking: CustomerBooking) => void; isCancelling: boolean; isPaying?: boolean }) {
   const eventDate = formatEventDate(booking.eventDate);
 
-  return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><PackageThumbnail booking={booking} /><div className="min-w-0"><p className="truncate text-[11px] font-bold">{booking.packageName}</p><p className="mt-1 text-[9px] text-[#8aa39d]">#{booking.bookingNumber}</p></div></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></div><div className="mt-3 grid grid-cols-3 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Event</strong>{eventDate.date}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Guests</strong>{booking.guestCount ?? "—"}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(booking.totalAmount)}</span></div><p className="mt-3 text-[9px] text-[#718f89] dark:text-[#afd0c6]">Payment: <span className={`rounded-full border px-1.5 py-0.5 font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></p><div className="mt-3"><BookingActions booking={booking} onCancel={onCancel} isCancelling={isCancelling} /></div></article>;
+  return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><PackageThumbnail booking={booking} /><div className="min-w-0"><p className="truncate text-[11px] font-bold">{booking.packageName}</p><p className="mt-1 text-[9px] text-[#8aa39d]">#{booking.bookingNumber}</p></div></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></div><div className="mt-3 grid grid-cols-3 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Event</strong>{eventDate.date}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Guests</strong>{booking.guestCount ?? "—"}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(booking.totalAmount)}</span></div><p className="mt-3 text-[9px] text-[#718f89] dark:text-[#afd0c6]">Payment: <span className={`rounded-full border px-1.5 py-0.5 font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></p><div className="mt-3"><BookingActions booking={booking} onCancel={onCancel} onPay={onPay} isCancelling={isCancelling} isPaying={isPaying} /></div></article>;
 }
 
 export default function CustomerBookings() {
@@ -207,6 +208,7 @@ export default function CustomerBookings() {
       setCancellingId("");
     }
   }
+
 
   const pageNumbers = Array.from({ length: pagination.totalPages }, (_, index) => index + 1).slice(0, 5);
   const statCards = [

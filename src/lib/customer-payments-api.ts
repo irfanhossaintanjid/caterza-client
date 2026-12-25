@@ -74,3 +74,18 @@ export async function fetchCustomerPayments(query: CustomerPaymentsQuery = {}) {
 
   return payload as CustomerPaymentsResponse;
 }
+
+export async function initializeCustomerPayment(bookingId: string) {
+  const response = await fetch(`${API_BASE_URL}/api/customer/payments/initialize`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bookingId }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to initialize payment."));
+  }
+
+  return response.json();
+}

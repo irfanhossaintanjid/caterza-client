@@ -23,6 +23,11 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
+  function getCallbackPath() {
+    const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
+    return callbackUrl && callbackUrl.startsWith("/") ? callbackUrl : "/";
+  }
+
   async function handleGoogleSignIn() {
     setNotice("");
     setError("");
@@ -35,7 +40,7 @@ export default function LoginPage() {
         credentials: "include",
         body: JSON.stringify({
           provider: "google",
-          callbackURL: `${window.location.origin}/`,
+          callbackURL: `${window.location.origin}${getCallbackPath()}`,
           errorCallbackURL: `${window.location.origin}/login?error=google`,
           disableRedirect: true,
         }),
@@ -73,7 +78,7 @@ export default function LoginPage() {
           email: String(formData.get("email") || "").trim(),
           password: String(formData.get("password") || ""),
           rememberMe: formData.get("remember") === "on",
-          callbackURL: `${window.location.origin}/`,
+          callbackURL: `${window.location.origin}${getCallbackPath()}`,
         }),
       });
 
@@ -82,7 +87,7 @@ export default function LoginPage() {
       }
 
       setNotice("Signed in successfully. Redirecting...");
-      router.push("/");
+      router.push(getCallbackPath());
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "Unable to sign in. Check your email and password.");
     } finally {
