@@ -310,6 +310,10 @@ main.caterza-dashboard [class*="dark:text-[#f3f0ff]"],
 main.caterza-dashboard [class*="dark:text-[#d8d3ff]"] { color: var(--caterza-foreground) !important; }
 .caterza-dashboard .transition:hover { transform: none; }
 
+/* Dashboard header stays focused on identity and theme; filtering belongs to each page's filter form. */
+main:has(aside) header > div > div:last-child > label { display: none !important; }
+main:has(aside) header button[aria-label="Notifications"] { display: none !important; }
+
 .caterza-about .rounded-full,
 .caterza-contact .rounded-full,
 .caterza-package-details .rounded-full { border-radius: 0.55rem; }
