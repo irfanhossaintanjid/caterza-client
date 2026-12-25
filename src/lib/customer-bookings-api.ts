@@ -1,0 +1,93 @@
+import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+
+export type CustomerBooking = {
+  _id: string;
+  bookingNumber: string;
+  packageId: string | null;
+  packageName: string;
+  packageImage: string | null;
+  eventDate: string | null;
+  guestCount: number | null;
+  totalAmount: number;
+  bookingStatus: string;
+  paymentStatus: string;
+};
+
+export type CustomerBookingStats = {
+  totalBookings: number;
+  pendingRequests: number;
+  confirmedBookings: number;
+  completedEvents: number;
+  cancelledBookings: number;
+  totalAmountPaid: number;
+};
+
+export type CustomerBookingsQuery = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  bookingStatus?: string;
+  paymentStatus?: string;
+  eventDate?: string;
+};
+
+export type CustomerBookingsPagination = {
+  totalBookings: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+};
+
+export type CustomerBookingsResponse = {
+  user: {
+    name: string;
+    email: string;
+    image: string | null;
+    role: string;
+  };
+  data: CustomerBooking[];
+  stats: CustomerBookingStats;
+  pagination: CustomerBookingsPagination;
+};
+
+function createQueryString(query: CustomerBookingsQuery) {
+  const params = new URLSearchParams();
+
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  });
+
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : "";
+}
+
+export async function fetchCustomerBookings(query: CustomerBookingsQuery = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/customer/bookings${createQueryString(query)}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to load your bookings."));
+  }
+
+  const payload = await response.json() as Partial<CustomerBookingsResponse>;
+  if (!payload.data || !payload.pagination || !payload.stats || !payload.user) {
+    throw new Error("The bookings response was incomplete.");
+  }
+
+  return payload as CustomerBookingsResponse;
+}
+
+export async function cancelCustomerBooking(bookingId: string) {
+  const response = await fetch(`${API_BASE_URL}/api/customer/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to cancel this booking."));
+  }
+}
