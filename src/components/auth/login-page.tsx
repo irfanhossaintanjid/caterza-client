@@ -21,6 +21,41 @@ export default function LoginPage() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+
+  async function handleGoogleSignIn() {
+    setNotice("");
+    setError("");
+    setIsGoogleSubmitting(true);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          provider: "google",
+          callbackURL: `${window.location.origin}/`,
+          errorCallbackURL: `${window.location.origin}/login?error=google`,
+          disableRedirect: true,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response, "Google sign-in is not available right now."));
+      }
+
+      const payload = await response.json() as { url?: string };
+      if (!payload.url) {
+        throw new Error("Google sign-in did not return an authorization URL.");
+      }
+
+      window.location.assign(payload.url);
+    } catch (googleError) {
+      setError(googleError instanceof Error ? googleError.message : "Google sign-in failed. Please try again.");
+      setIsGoogleSubmitting(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,7 +145,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]"><label htmlFor="password">Password</label>
-                  <span className="relative mt-2 block"><ShieldCheck className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={14} /><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required placeholder="Enter your password" className="h-10 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-14 text-xs font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-semibold text-[#769791] hover:text-[#0d766a] dark:text-[#9bc8bd] dark:hover:text-[#8ee1c4]">{showPassword ? "Hide" : "Show"}</button></span>
+                  <span className="relative mt-2 block"><ShieldCheck className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={14} /><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required placeholder="Enter your password" className="h-10 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-11 text-xs font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} title={showPassword ? "Hide password" : "Show password"} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#769791] transition hover:text-[#0d766a] dark:text-[#9bc8bd] dark:hover:text-[#8ee1c4]">{showPassword ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[15px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c5 0 8.7 4 10 8a16 16 0 0 1-3.1 5.1" /><path d="M6.6 6.6C4.5 8 3 10.2 2 12c1.3 4 5 8 10 8 1 0 2-.2 2.9-.5" /></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[15px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>}</button></span>
                 </div>
 
                 <div className="flex items-center justify-between gap-3 pt-1 text-[10px]">
@@ -124,7 +159,7 @@ export default function LoginPage() {
               </form>
 
               <div className="my-5 flex items-center gap-3 text-[9px] text-[#8ba49e] dark:text-[#9bc5ba]"><span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" />Or continue with<span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" /></div>
-              <button type="button" onClick={() => { setError(""); setNotice("Google sign-in will be available when the auth provider is connected."); }} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#dcebe7] bg-white text-[11px] font-semibold text-[#315f5a] transition hover:bg-[#f1faf7] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-[#d1f1e7] dark:hover:bg-[#1b574f]"><span className="text-sm font-bold text-[#4285f4]">G</span> Continue with Google</button>
+              <button type="button" onClick={handleGoogleSignIn} disabled={isGoogleSubmitting || isSubmitting} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#dcebe7] bg-white text-[11px] font-semibold text-[#315f5a] transition hover:bg-[#f1faf7] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#2c655c] dark:bg-[#164c46] dark:text-[#d1f1e7] dark:hover:bg-[#1b574f]"><span className="text-sm font-bold text-[#4285f4]">G</span>{isGoogleSubmitting ? "Connecting to Google..." : "Continue with Google"}</button>
               <p className="mt-5 text-center text-[10px] text-[#718f89] dark:text-[#b5d7ce]">Don&apos;t have an account? <Link href="/register" className="font-bold text-[#0e766a] hover:underline dark:text-[#83dfc2]">Create an account</Link></p>
             </div>
           </div>
