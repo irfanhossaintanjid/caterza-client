@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, ChevronRight, Menu, Moon, Sparkles, Sun, UsersRound, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { CalendarDays, CheckCircle2, ChefHat, ChevronRight, Menu, Moon, ShieldCheck, Sun, UsersRound, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
@@ -127,8 +127,8 @@ export default function CustomerBookingCreate() {
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between px-2"><BrandLogo dark={dark} priority /><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="lg:hidden"><X size={18} /></button></div>
         <nav className="mt-8 space-y-1 text-[11px] font-semibold" aria-label="Customer dashboard navigation">
-          <Link href="/dashboard/customer" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><Sparkles size={14} /> Dashboard</Link>
-          <Link href="/dashboard/customer/packages" className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><Sparkles size={14} /> Explore Packages</Link>
+          <Link href="/dashboard/customer" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><ShieldCheck size={14} /> Dashboard</Link>
+          <Link href="/dashboard/customer/packages" className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><ChefHat size={14} /> Explore Packages</Link>
           <Link href="/dashboard/customer/bookings" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><CalendarDays size={14} /> My Bookings</Link>
           <Link href="/dashboard/customer/payments" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><UsersRound size={14} /> Payment History</Link>
           <Link href="/dashboard/customer/reviews" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><CheckCircle2 size={14} /> My Reviews</Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Filter, Menu, Moon, Search, Sparkles, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { CalendarDays, CheckCircle2, ChefHat, ChevronDown, ChevronRight, Filter, Menu, Moon, Search, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -85,7 +85,7 @@ function PackageThumbnail({ booking }: { booking: CustomerBooking }) {
       // Package images are supplied by the package snapshot stored with the booking.
       // eslint-disable-next-line @next/next/no-img-element
       <img src={booking.packageImage} alt="" className="size-full object-cover" />
-    ) : <span className="grid size-full place-items-center text-[#0d766a]"><Sparkles size={14} /></span>}
+    ) : <span className="grid size-full place-items-center text-[#0d766a]"><UsersRound size={14} /></span>}
   </span>;
 }
 
@@ -213,7 +213,7 @@ export default function CustomerBookings() {
   const pageNumbers = Array.from({ length: pagination.totalPages }, (_, index) => index + 1).slice(0, 5);
   const statCards = [
     [CalendarDays, "All bookings", stats.totalBookings, "All catering reservations"],
-    [Sparkles, "Pending", stats.pendingRequests, "Awaiting reply"],
+    [CalendarDays, "Pending", stats.pendingRequests, "Awaiting reply"],
     [CalendarDays, "Confirmed", stats.confirmedBookings, "Upcoming events"],
     [CheckCircle2, "Completed", stats.completedEvents, "Successfully hosted"],
     [WalletCards, "Cancelled", stats.cancelledBookings, "Cancelled reservations"],
@@ -225,8 +225,8 @@ export default function CustomerBookings() {
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between px-2"><BrandLogo dark={dark} priority /><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close dashboard menu" className="rounded-lg p-1.5 text-[#6f9189] lg:hidden"><X size={18} /></button></div>
         <nav className="mt-8 space-y-1 text-[11px] font-semibold" aria-label="Dashboard navigation">
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Sparkles size={14} /> Dashboard <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Sparkles size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
+          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><ShieldCheck size={14} /> Dashboard <ChevronRight className="ml-auto" size={13} /></Link>
+          <Link href="/dashboard/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><ChefHat size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
           <span className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><CalendarDays size={14} /> My Bookings</span>
           <Link href="/dashboard/payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><WalletCards size={14} /> Payment History <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><UsersRound size={14} /> My Profile <ChevronRight className="ml-auto" size={13} /></Link>
@@ -235,7 +235,7 @@ export default function CustomerBookings() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="relative z-20 border-b border-[#dce8e3] bg-white/90 px-5 py-3 backdrop-blur dark:border-[#285951] dark:bg-[#092f2c]/90 lg:px-8"><div className="flex items-center justify-between gap-4"><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu" className="rounded-lg p-2 text-[#0d766a] lg:hidden"><Menu size={20} /></button><div className="min-w-0"><h1 className="truncate text-base font-bold tracking-[-.02em] sm:text-lg">My Bookings</h1><p className="truncate text-[10px] text-[#78918c] dark:text-[#afd0c6]">Welcome back, {displayName}!</p></div><div className="ml-auto flex items-center gap-2"><label className="hidden items-center gap-2 rounded-lg bg-[#f0f6f4] px-3 py-2 text-[10px] text-[#8aa39d] sm:flex dark:bg-[#16443f]"><Search size={13} /><span className="sr-only">Search bookings</span><input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { setIsLoading(true); setPage(1); setSearch(searchInput.trim()); } }} placeholder="Search bookings..." className="w-32 bg-transparent outline-none placeholder:text-[#8aa39d]" /></label><button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#d7ebe5] text-[#0d766a] dark:border-[#2d625b] dark:text-[#a9ead5]">{dark ? <Sun size={14} /> : <Moon size={14} />}</button><button type="button" aria-label="Notifications" className="grid size-8 place-items-center rounded-lg border border-[#d7ebe5] text-[#0d766a] dark:border-[#2d625b] dark:text-[#a9ead5]"><Sparkles size={14} /></button><AccountAvatar image={account?.image || authUser?.image} name={displayName} /></div></div></header>
+        <header className="relative z-20 border-b border-[#dce8e3] bg-white/90 px-5 py-3 backdrop-blur dark:border-[#285951] dark:bg-[#092f2c]/90 lg:px-8"><div className="flex items-center justify-between gap-4"><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu" className="rounded-lg p-2 text-[#0d766a] lg:hidden"><Menu size={20} /></button><div className="min-w-0"><h1 className="truncate text-base font-bold tracking-[-.02em] sm:text-lg">My Bookings</h1><p className="truncate text-[10px] text-[#78918c] dark:text-[#afd0c6]">Welcome back, {displayName}!</p></div><div className="ml-auto flex items-center gap-2"><button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#d7ebe5] text-[#0d766a] dark:border-[#2d625b] dark:text-[#a9ead5]">{dark ? <Sun size={14} /> : <Moon size={14} />}</button><AccountAvatar image={account?.image || authUser?.image} name={displayName} /></div></div></header>
 
         <section className="px-5 py-6 lg:px-8 lg:py-8"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><h2 className="text-2xl font-bold tracking-[-.04em] sm:text-3xl">My Bookings</h2><p className="mt-2 text-xs text-[#78918c] dark:text-[#afd0c6]">Manage your catering reservations and track your upcoming events.</p></div><Link href="/dashboard/packages" className="inline-flex items-center justify-center gap-2 self-start rounded-lg bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#0c4947] sm:self-auto">+ Explore packages</Link></div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{statCards.map(([Icon, label, value, helper]) => <article key={label} className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-sm dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><Icon size={15} /></span><span className="rounded-full bg-[#effaf6] px-2 py-1 text-[8px] font-bold text-[#3b9b83] dark:bg-[#1b574f] dark:text-[#9de5cc]">All time</span></div><p className="mt-4 text-2xl font-bold tracking-[-.04em]">{value}</p><p className="mt-1 text-[10px] font-bold">{label}</p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">{helper}</p></article>)}</div>
