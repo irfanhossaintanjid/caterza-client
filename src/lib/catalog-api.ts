@@ -31,6 +31,8 @@ export type CatalogQuery = {
   category?: string;
   guestRange?: string;
   priceRange?: string;
+  minPrice?: string;
+  maxPrice?: string;
   sort?: string;
 };
 
