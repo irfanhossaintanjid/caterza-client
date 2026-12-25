@@ -94,7 +94,7 @@ function BookingActions({ booking, onCancel, isCancelling }: { booking: Customer
   const canPay = booking.bookingStatus === "completed" && booking.paymentStatus !== "paid";
 
   return <div className="flex flex-wrap items-center gap-1.5">
-    {booking.packageId ? <Link href={`/packages/${booking.packageId}`} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link> : <span className="rounded-lg bg-[#f1f6f4] px-2.5 py-2 text-[9px] font-bold text-[#8aa39d] dark:bg-[#16443f]">View details</span>}
+    <Link href={`/dashboard/bookings/${booking._id}`} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link>
     {canCancel && <button type="button" onClick={() => onCancel(booking)} disabled={isCancelling} className="rounded-lg border border-[#efc7c7] px-2.5 py-2 text-[9px] font-bold text-[#a44747] transition hover:bg-[#fff3f3] disabled:cursor-wait disabled:opacity-60 dark:border-[#754646] dark:text-[#f2a9a9]">{isCancelling ? "Cancelling..." : "Cancel booking"}</button>}
     {canTrack && <button type="button" disabled title="Event tracking will be available when the tracking flow is implemented." className="cursor-not-allowed rounded-lg bg-[#dcebe7] px-2.5 py-2 text-[9px] font-bold text-[#78918c] dark:bg-[#285951] dark:text-[#a9c9c0]">Track event</button>}
     {canPay && <button type="button" disabled title="Payment flow is not available yet." className="cursor-not-allowed rounded-lg bg-[#dcebe7] px-2.5 py-2 text-[9px] font-bold text-[#78918c] dark:bg-[#285951] dark:text-[#a9c9c0]">Pay now</button>}

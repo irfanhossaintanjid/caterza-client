@@ -13,6 +13,30 @@ export type CustomerBooking = {
   paymentStatus: string;
 };
 
+export type CustomerBookingDetails = CustomerBooking & {
+  category: string;
+  description: string;
+  pricePerPerson: number;
+  menuItems: Array<{
+    _id?: string;
+    name: string;
+    description: string;
+    category: string;
+  }>;
+  eventType: string;
+  eventLocation: string;
+  specialRequirements: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  manager: {
+    name: string;
+    businessName: string;
+    image: string | null;
+    contactPhone: string | null;
+    contactEmail: string | null;
+  };
+};
+
 export type CustomerBookingStats = {
   totalBookings: number;
   pendingRequests: number;
@@ -90,4 +114,22 @@ export async function cancelCustomerBooking(bookingId: string) {
   if (!response.ok) {
     throw new Error(await readApiError(response, "Unable to cancel this booking."));
   }
+}
+
+export async function fetchCustomerBooking(bookingId: string) {
+  const response = await fetch(`${API_BASE_URL}/api/customer/bookings/${encodeURIComponent(bookingId)}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to load this booking."));
+  }
+
+  const payload = await response.json() as { data?: CustomerBookingDetails };
+  if (!payload.data) {
+    throw new Error("The booking details response was incomplete.");
+  }
+
+  return payload.data;
 }
