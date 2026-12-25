@@ -279,6 +279,37 @@ main:has(aside) .rounded-3xl { border-radius: 0.8rem; }
 main:has(aside) .shadow-sm { box-shadow: 0 4px 14px rgb(20 91 89 / 6%); }
 main:has(aside) [class*="text-[9px]"] { font-size: 0.68rem; }
 
+/* Keep dashboard forms and profile surfaces on the Caterza palette, including older page-specific classes. */
+main.caterza-dashboard,
+main:has(aside) { font-family: var(--font-geist-sans), Arial, sans-serif; }
+main.caterza-dashboard [class*="bg-[#6656cf]"],
+main.caterza-dashboard [class*="bg-[#5d4ec2]"] { background-color: var(--caterza-primary) !important; }
+main.caterza-dashboard [class*="text-[#6656cf]"],
+main.caterza-dashboard [class*="text-[#5d4ec2]"],
+main.caterza-dashboard [class*="text-[#7164c9]"] { color: var(--caterza-primary) !important; }
+main.caterza-dashboard [class*="border-[#ded9ee]"],
+main.caterza-dashboard [class*="border-[#e4e0f1]"],
+main.caterza-dashboard [class*="border-[#ebe8fa]"] { border-color: var(--caterza-border) !important; }
+main.caterza-dashboard [class*="bg-[#f4f2fc]"],
+main.caterza-dashboard [class*="bg-[#f8f7fd]"],
+main.caterza-dashboard [class*="bg-[#f1eff9]"],
+main.caterza-dashboard [class*="bg-[#efedff]"],
+main.caterza-dashboard [class*="bg-[#eeeaff]"] { background-color: var(--caterza-soft) !important; }
+main.caterza-dashboard [class*="text-[#302e4b]"],
+main.caterza-dashboard [class*="text-[#4b4969]"],
+main.caterza-dashboard [class*="text-[#77738e]"],
+main.caterza-dashboard [class*="text-[#85819b]"] { color: var(--caterza-muted) !important; }
+main.caterza-dashboard [class*="dark:bg-[#193330]"],
+main.caterza-dashboard [class*="dark:bg-[#14302d]"],
+main.caterza-dashboard [class*="dark:bg-[#29423d]"] { background-color: var(--caterza-soft) !important; }
+main.caterza-dashboard [class*="dark:border-[#38514b]"],
+main.caterza-dashboard [class*="dark:border-[#53675f]"] { border-color: var(--caterza-border) !important; }
+main.caterza-dashboard [class*="dark:text-[#d0caff]"],
+main.caterza-dashboard [class*="dark:text-[#c9c1ff]"],
+main.caterza-dashboard [class*="dark:text-[#f3f0ff]"],
+main.caterza-dashboard [class*="dark:text-[#d8d3ff]"] { color: var(--caterza-foreground) !important; }
+.caterza-dashboard .transition:hover { transform: none; }
+
 .caterza-about .rounded-full,
 .caterza-contact .rounded-full,
 .caterza-package-details .rounded-full { border-radius: 0.55rem; }

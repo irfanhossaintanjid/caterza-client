@@ -144,7 +144,7 @@ export default function CustomerProfile() {
     }
   }
 
-  const pageClass = dark ? "dark min-h-screen bg-[#102625] text-[#f4f1ff]" : "min-h-screen bg-[#f4f2fc] text-[#302e4b]";
+  const pageClass = `caterza-dashboard ${dark ? "dark min-h-screen bg-[#102625] text-[#eaf5f0]" : "min-h-screen bg-[#f2f8f7] text-[#193936]"}`;
 
   return <main className={pageClass}>
     <div className="flex min-h-screen">
