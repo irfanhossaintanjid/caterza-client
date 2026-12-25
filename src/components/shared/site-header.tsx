@@ -65,7 +65,7 @@ function UserAccountControl({ user, onSignOut, signingOut, mobile = false }: { u
 
   return (
     <div className={mobile ? "w-full" : "relative"}>
-      <button type="button" onClick={() => setAccountOpen(!accountOpen)} aria-expanded={accountOpen} aria-label="Open account menu" className={mobile ? "flex w-full items-center gap-3 rounded-xl border border-[#d7ebe5] bg-white/70 px-3 py-2 text-left dark:border-[#2d625b] dark:bg-[#103f3b]" : "flex items-center gap-2 rounded-full border border-[#cfe5de] bg-white/70 py-1.5 pl-1.5 pr-3 text-left transition hover:bg-[#e3f5ef] dark:border-[#2d625b] dark:bg-[#103f3b] dark:hover:bg-[#124741]"}>
+      <button type="button" onClick={() => setAccountOpen(!accountOpen)} aria-expanded={accountOpen} aria-label="Open account menu" className={mobile ? "flex w-full items-center gap-3 rounded-lg border border-[#dce8e3] bg-white px-3 py-2 text-left dark:border-[#31544b] dark:bg-[#1a3c3a]" : "flex items-center gap-2 rounded-lg border border-[#dce8e3] bg-white py-1.5 pl-1.5 pr-3 text-left transition hover:border-[#9ccdbd] hover:bg-[#f7fcfa] dark:border-[#31544b] dark:bg-[#1a3c3a] dark:hover:bg-[#214640]"}>
         <UserAvatar user={user} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[11px] font-bold text-[#0d4c47] dark:text-[#e4fff7]">{displayName}</span>
@@ -104,26 +104,26 @@ export default function SiteHeader({ dark, setDark }: { dark: boolean; setDark: 
   }
 
   return (
-    <header className="border-b border-[#d7ebe5] bg-[#f5fbf9]/90 backdrop-blur dark:border-[#1b4c48] dark:bg-[#092f2c]/90">
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 lg:px-10">
+    <header className="relative z-50 border-b border-[#dce8e3] bg-[#f2f8f7] dark:border-[#31544b] dark:bg-[#102625]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-10">
         <Logo inverse={dark} />
-        <nav className="hidden items-center gap-7 text-[11px] font-medium text-[#315f5a] lg:flex dark:text-[#b3d7cd]" aria-label="Primary navigation">
+        <nav className="hidden items-center gap-8 text-[11px] font-medium text-[#526d67] lg:flex dark:text-[#b8d0c7]" aria-label="Primary navigation">
           {navigation.map((item) => {
             const active = isCurrentRoute(pathname, item.href);
-            return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={active ? "font-bold text-[#0b7165] dark:text-[#8ee1c4]" : "transition hover:text-[#0b7165]"}>{item.label}</Link>;
+            return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={active ? "border-b-2 border-[#145b59] pb-1 font-bold text-[#145b59] dark:border-[#62c6a5] dark:text-[#62c6a5]" : "transition hover:text-[#145b59] dark:hover:text-[#62c6a5]"}>{item.label}</Link>;
           })}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
-          <button onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-full border border-[#cfe5de] text-[#31615b] hover:bg-[#e3f5ef] dark:border-[#2d625b] dark:text-[#b9e5d6] dark:hover:bg-[#124741]">
+          <button onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#dce8e3] text-[#526d67] hover:bg-[#eaf4f1] dark:border-[#31544b] dark:text-[#b8d0c7] dark:hover:bg-[#214640]">
             {dark ? <Sun size={14} /> : <Moon size={14} />}
           </button>
-          {isLoading ? <span className="ml-1 size-8 animate-pulse rounded-full bg-[#dcebe7] dark:bg-[#1b4c48]" aria-label="Loading account" /> : user ? <UserAccountControl user={user} onSignOut={handleSignOut} signingOut={signingOut} /> : <><Link href="/login" className="rounded-full border border-[#cfe5de] px-4 py-2 text-[11px] font-semibold text-[#0d4c47] transition hover:bg-[#e3f5ef] dark:border-[#2d625b] dark:text-[#d1f1e7] dark:hover:bg-[#124741]">Login</Link><Link href="/register" className="rounded-full border border-[#0e766a] px-4 py-2 text-[11px] font-semibold text-[#0e766a] transition hover:bg-[#e5f7f0] dark:border-[#81dfc2] dark:text-[#9de5cc] dark:hover:bg-[#124741]">Register</Link></>}
+          {isLoading ? <span className="ml-1 size-8 animate-pulse rounded-lg bg-[#dce8e3] dark:bg-[#31544b]" aria-label="Loading account" /> : user ? <UserAccountControl user={user} onSignOut={handleSignOut} signingOut={signingOut} /> : <><Link href="/login" className="rounded-lg border border-[#c6ddd5] px-3.5 py-2 text-[11px] font-semibold text-[#145b59] transition hover:bg-[#eaf4f1] dark:border-[#31544b] dark:text-[#eaf5f0] dark:hover:bg-[#214640]">Login</Link><Link href="/register" className="rounded-lg bg-[#145b59] px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#0e4947] dark:bg-[#62c6a5] dark:text-[#102625] dark:hover:bg-[#80d6b9]">Register</Link></>}
         </div>
         <button className="grid size-9 place-items-center rounded-lg text-[#0b544f] lg:hidden dark:text-white" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>
           {open ? <X size={19} /> : <Menu size={19} />}
         </button>
       </div>
-      {open && <div className="border-t border-[#d7ebe5] px-5 py-4 lg:hidden dark:border-[#1b4c48]"><nav className="flex flex-col gap-3 text-sm text-[#315f5a] dark:text-[#b3d7cd]" aria-label="Mobile navigation">{navigation.map((item) => { const active = isCurrentRoute(pathname, item.href); return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)} className={active ? "font-bold text-[#0b7165] dark:text-[#8ee1c4]" : ""}>{item.label}</Link>; })}<div className="mt-1 flex flex-wrap gap-2">{isLoading ? <span className="h-9 w-28 animate-pulse rounded-full bg-[#dcebe7] dark:bg-[#1b4c48]" aria-label="Loading account" /> : user ? <UserAccountControl user={user} onSignOut={handleSignOut} signingOut={signingOut} mobile /> : <><Link href="/login" onClick={() => setOpen(false)} className="rounded-full border border-[#cfe5de] px-4 py-2 text-xs font-semibold text-[#0d4c47] dark:border-[#2d625b] dark:text-[#d1f1e7]">Login</Link><Link href="/register" onClick={() => setOpen(false)} className="rounded-full border border-[#0e766a] px-4 py-2 text-xs font-semibold text-[#0e766a] dark:border-[#81dfc2] dark:text-[#9de5cc]">Register</Link></>}</div></nav></div>}
+      {open && <div className="border-t border-[#dce8e3] px-5 py-4 lg:hidden dark:border-[#31544b]"><nav className="flex flex-col gap-3 text-sm text-[#526d67] dark:text-[#b8d0c7]" aria-label="Mobile navigation">{navigation.map((item) => { const active = isCurrentRoute(pathname, item.href); return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)} className={active ? "font-bold text-[#145b59] dark:text-[#62c6a5]" : ""}>{item.label}</Link>; })}<div className="mt-1 flex flex-wrap gap-2">{isLoading ? <span className="h-9 w-28 animate-pulse rounded-lg bg-[#dce8e3] dark:bg-[#31544b]" aria-label="Loading account" /> : user ? <UserAccountControl user={user} onSignOut={handleSignOut} signingOut={signingOut} mobile /> : <><Link href="/login" onClick={() => setOpen(false)} className="rounded-lg border border-[#c6ddd5] px-4 py-2 text-xs font-semibold text-[#145b59] dark:border-[#31544b] dark:text-[#eaf5f0]">Login</Link><Link href="/register" onClick={() => setOpen(false)} className="rounded-lg bg-[#145b59] px-4 py-2 text-xs font-semibold text-white dark:bg-[#62c6a5] dark:text-[#102625]">Register</Link></>}</div></nav></div>}
     </header>
   );
 }

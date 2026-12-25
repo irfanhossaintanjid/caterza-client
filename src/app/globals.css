@@ -134,3 +134,163 @@
     color: #0b3f3c;
   }
 }
+
+/* Caterza visual system: restrained surfaces, editorial type scale, and one clear action color. */
+:root {
+  --caterza-primary: #145b59;
+  --caterza-accent: #62c6a5;
+  --caterza-bg: #f2f8f7;
+  --caterza-surface: #ffffff;
+  --caterza-foreground: #193936;
+  --caterza-muted: #526d67;
+  --caterza-border: #dce8e3;
+  --caterza-soft: #eaf4f1;
+}
+
+.dark {
+  --caterza-bg: #102625;
+  --caterza-surface: #1a3c3a;
+  --caterza-foreground: #eaf5f0;
+  --caterza-muted: #b8d0c7;
+  --caterza-border: #31544b;
+  --caterza-soft: #214640;
+}
+
+body {
+  background: var(--caterza-bg);
+  color: var(--caterza-foreground);
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+}
+
+main .bg-gradient-to-br {
+  background-image: none !important;
+  background-color: var(--caterza-primary) !important;
+}
+
+.caterza-eyebrow {
+  color: var(--caterza-primary);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.dark .caterza-eyebrow { color: var(--caterza-accent); }
+
+.caterza-section-title {
+  color: var(--caterza-foreground);
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+
+.caterza-section-copy {
+  color: var(--caterza-muted);
+  font-size: 0.86rem;
+  line-height: 1.7;
+  max-width: 42rem;
+}
+
+.caterza-panel {
+  background: var(--caterza-surface);
+  border: 1px solid var(--caterza-border);
+  border-radius: 0.85rem;
+}
+
+.caterza-button-primary,
+.caterza-button-secondary {
+  align-items: center;
+  border-radius: 0.55rem;
+  display: inline-flex;
+  font-size: 0.76rem;
+  font-weight: 700;
+  gap: 0.5rem;
+  justify-content: center;
+  min-height: 2.65rem;
+  padding: 0.65rem 1rem;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.caterza-button-primary {
+  background: var(--caterza-primary);
+  color: #fff;
+}
+
+.caterza-button-primary:hover { background: #0e4947; transform: translateY(-1px); }
+
+.caterza-button-secondary {
+  background: transparent;
+  border: 1px solid #a9d2c5;
+  color: var(--caterza-primary);
+}
+
+.caterza-button-secondary:hover { background: var(--caterza-soft); border-color: var(--caterza-primary); }
+.dark .caterza-button-secondary { border-color: #527b70; color: var(--caterza-accent); }
+
+.caterza-field {
+  background: var(--caterza-surface);
+  border: 1px solid var(--caterza-border);
+  border-radius: 0.55rem;
+  color: var(--caterza-foreground);
+  min-height: 2.65rem;
+  outline: none;
+  padding: 0.65rem 0.8rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.caterza-field:focus {
+  border-color: var(--caterza-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--caterza-accent) 22%, transparent);
+}
+
+.caterza-image {
+  aspect-ratio: 4 / 3;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.caterza-home .rounded-full { border-radius: 0.55rem; }
+.caterza-home .rounded-2xl { border-radius: 0.8rem; }
+.caterza-home .rounded-3xl { border-radius: 0.9rem; }
+.caterza-home .backdrop-blur { backdrop-filter: none; }
+.caterza-home .shadow-lg { box-shadow: 0 10px 24px rgb(20 91 89 / 10%); }
+
+.caterza-catalog > section:first-of-type { background-color: var(--caterza-primary); }
+.caterza-catalog .rounded-full { border-radius: 0.55rem; }
+.caterza-catalog .rounded-2xl { border-radius: 0.8rem; }
+.caterza-catalog .shadow-sm { box-shadow: 0 4px 14px rgb(20 91 89 / 6%); }
+
+.caterza-auth .rounded-full { border-radius: 0.55rem; }
+.caterza-auth .rounded-2xl { border-radius: 0.8rem; }
+.caterza-auth .backdrop-blur { backdrop-filter: none; }
+.caterza-auth > div > section:first-child > .absolute { display: none; }
+
+.caterza-footer .rounded-full { border-radius: 0.55rem; }
+.caterza-footer input:focus { outline: 2px solid color-mix(in srgb, var(--caterza-accent) 35%, transparent); }
+
+/* Shared dashboard polish without changing dashboard behavior or data views. */
+main:has(aside) { background-color: var(--caterza-bg) !important; color: var(--caterza-foreground); }
+main:has(aside) aside { background-color: var(--caterza-surface) !important; border-color: var(--caterza-border) !important; }
+main:has(aside) header { background-color: color-mix(in srgb, var(--caterza-surface) 94%, transparent) !important; border-color: var(--caterza-border) !important; }
+main:has(aside) .rounded-2xl,
+main:has(aside) .rounded-3xl { border-radius: 0.8rem; }
+main:has(aside) .shadow-sm { box-shadow: 0 4px 14px rgb(20 91 89 / 6%); }
+main:has(aside) [class*="text-[9px]"] { font-size: 0.68rem; }
+
+.caterza-about .rounded-full,
+.caterza-contact .rounded-full,
+.caterza-package-details .rounded-full { border-radius: 0.55rem; }
+.caterza-about .rounded-2xl,
+.caterza-contact .rounded-2xl,
+.caterza-package-details .rounded-3xl { border-radius: 0.85rem; }
+
+@media (min-width: 640px) {
+  .caterza-home .sm\:text-6xl { font-size: 3.6rem; }
+}
+
+@media (max-width: 640px) {
+  .caterza-section-title { font-size: 1.75rem; }
+  .caterza-section-copy { font-size: 0.8rem; }
+}

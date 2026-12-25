@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Mail, Moon, ShieldCheck, Sun } from "lucide-react/dist/cjs/lucide-react.js";
+import { CheckCircle2, ChevronRight, Mail, Moon, ShieldCheck, Sun } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -96,7 +96,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className={dark ? "dark min-h-screen bg-[#092f2c] text-[#effff9]" : "min-h-screen bg-[#f5fbf9] text-[#0b3f3b]"}>
+    <main className={`caterza-auth ${dark ? "dark min-h-screen bg-[#102625] text-[#eaf5f0]" : "min-h-screen bg-[#f2f8f7] text-[#193936]"}`}>
       <div className="flex min-h-screen flex-col lg:flex-row">
         <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#0b403c] via-[#0d5a51] to-[#087b6b] px-8 py-8 text-white lg:flex lg:w-[46%] lg:flex-col lg:px-10 xl:px-14">
           <div className="absolute -right-24 -top-24 size-72 rounded-full border border-white/10" />
@@ -119,7 +119,7 @@ export default function LoginPage() {
             <div className="mt-4 space-y-3">
               {benefits.map(([title, description]) => (
                 <div key={title} className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#0a453f]/75 px-4 py-3">
-                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-[#19a88d] text-white">×</span>
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-[#62c6a5] text-[#102625]"><CheckCircle2 size={14} /></span>
                   <div><p className="text-xs font-bold">{title}</p><p className="mt-1 text-[10px] leading-4 text-[#b5ded3]">{description}</p></div>
                 </div>
               ))}
