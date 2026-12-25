@@ -4,6 +4,7 @@ declare module "lucide-react/dist/cjs/lucide-react.js" {
   export type LucideProps = SVGProps<SVGSVGElement> & { size?: string | number; strokeWidth?: string | number; absoluteStrokeWidth?: boolean };
   export const ArrowRight: ComponentType<LucideProps>;
   export const BadgeCheck: ComponentType<LucideProps>;
+  export const Camera: ComponentType<LucideProps>;
   export const CalendarDays: ComponentType<LucideProps>;
   export const CheckCircle2: ComponentType<LucideProps>;
   export const ChefHat: ComponentType<LucideProps>;
@@ -12,6 +13,7 @@ declare module "lucide-react/dist/cjs/lucide-react.js" {
   export const Filter: ComponentType<LucideProps>;
   export const HeartHandshake: ComponentType<LucideProps>;
   export const Leaf: ComponentType<LucideProps>;
+  export const LockKeyhole: ComponentType<LucideProps>;
   export const Mail: ComponentType<LucideProps>;
   export const MapPin: ComponentType<LucideProps>;
   export const Menu: ComponentType<LucideProps>;
