@@ -1,0 +1,171 @@
+"use client";
+
+import {
+  BadgeCheck,
+  Building2,
+  ChevronRight,
+  Filter,
+  LayoutDashboard,
+  Mail,
+  MapPin,
+  Menu,
+  Moon,
+  Phone,
+  Plus,
+  Search,
+  ShieldCheck,
+  Sun,
+  UsersRound,
+  X,
+} from "lucide-react/dist/cjs/lucide-react.js";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import BrandLogo from "@/components/shared/brand-logo";
+import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
+import { useAuthSession } from "@/lib/auth-session";
+import { authorizeAdminManager, fetchAdminManagers, updateAdminManagerStatus, type AdminManager, type AdminManagersResponse } from "@/lib/admin-managers-api";
+import { useRouter } from "next/navigation";
+
+const emptyForm = {
+  email: "",
+  businessName: "",
+  contactPhone: "",
+  businessAddress: "",
+};
+
+const UserCheck = BadgeCheck;
+const UserX = X;
+
+function formatDate(value: string | null) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function statusClass(status: AdminManager["status"]) {
+  return status === "active"
+    ? "border-[#b9e6d7] bg-[#e9faf3] text-[#267267] dark:border-[#2d665c] dark:bg-[#164c46] dark:text-[#9de5cc]"
+    : "border-[#dce8e3] bg-[#f4f8f7] text-[#708c87] dark:border-[#31544b] dark:bg-[#143a36] dark:text-[#b8d0c7]";
+}
+
+function Avatar({ manager, size = "size-8" }: { manager: Pick<AdminManager, "name" | "image">; size?: string }) {
+  return <span className={`grid ${size} shrink-0 place-items-center overflow-hidden rounded-full border border-[#b9ddd3] bg-[#e0f4ed] text-[#0d766a] dark:border-[#39766c] dark:bg-[#1b574f] dark:text-[#9de5cc]`}>
+    {manager.image ? (
+      // Profile images are hosted by ImgBB and arrive as runtime URLs.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={manager.image} alt={`${manager.name} profile`} className="size-full object-cover" />
+    ) : <UsersRound size={15} />}
+  </span>;
+}
+
+function SidebarItem({ label, icon: Icon, active = false, href, onClick }: { label: string; icon: typeof LayoutDashboard; active?: boolean; href?: string; onClick: () => void }) {
+  const className = `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold transition ${active ? "bg-[#145b59] text-white" : "text-[#526d67] hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"}`;
+  const content = <><Icon size={14} /><span>{label}</span>{!active && <ChevronRight className="ml-auto" size={13} />}</>;
+
+  if (href) return <Link href={href} onClick={onClick} className={className}>{content}</Link>;
+  return <span aria-disabled="true" title="This admin module is not available yet" className={`${className} cursor-not-allowed opacity-80`}>{content}</span>;
+}
+
+function StatCard({ icon: Icon, label, value, helper, tone = "default" }: { icon: typeof UsersRound; label: string; value: number; helper: string; tone?: "default" | "muted" }) {
+  return <article className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><span className={`grid size-8 place-items-center rounded-lg ${tone === "muted" ? "bg-[#f0f5f3] text-[#708c87] dark:bg-[#1a4843] dark:text-[#b8d0c7]" : "bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"}`}><Icon size={15} /></span><span className="rounded-full bg-[#effaf6] px-2 py-1 text-[8px] font-bold text-[#3b9b83] dark:bg-[#1b574f] dark:text-[#9de5cc]">Live data</span></div><p className="mt-4 text-2xl font-bold tracking-[-.04em]">{value.toLocaleString()}</p><p className="mt-1 text-[10px] font-bold">{label}</p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">{helper}</p></article>;
+}
+
+function ManagerDetails({ manager, onClose, onToggle, isUpdating }: { manager: AdminManager; onClose: () => void; onToggle: () => void; isUpdating: boolean }) {
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-[#062f2b]/45 p-4" role="dialog" aria-modal="true" aria-labelledby="manager-details-title"><section className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#dce8e3] bg-white p-5 shadow-2xl dark:border-[#285951] dark:bg-[#103b37]"><div className="flex items-start justify-between gap-4"><div className="flex items-center gap-3"><Avatar manager={manager} size="size-12" /><div><h2 id="manager-details-title" className="text-base font-bold">{manager.name}</h2><p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">{manager.businessName}</p></div></div><button type="button" onClick={onClose} aria-label="Close manager details" className="rounded-lg p-1.5 text-[#78918c] hover:bg-[#eaf8f3] dark:hover:bg-[#164c46]"><X size={18} /></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-lg bg-[#f0f8f5] p-3 dark:bg-[#0d3935]"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-[#78918c] dark:text-[#afd0c6]">Email</p><p className="mt-1 break-all text-[10px] font-semibold">{manager.email || "Not added"}</p></div><div className="rounded-lg bg-[#f0f8f5] p-3 dark:bg-[#0d3935]"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-[#78918c] dark:text-[#afd0c6]">Contact number</p><p className="mt-1 text-[10px] font-semibold">{manager.phone || "Not added"}</p></div><div className="rounded-lg bg-[#f0f8f5] p-3 dark:bg-[#0d3935] sm:col-span-2"><p className="text-[8px] font-bold uppercase tracking-[.08em] text-[#78918c] dark:text-[#afd0c6]">Business address</p><p className="mt-1 text-[10px] font-semibold">{manager.businessAddress}</p></div></div><div className="mt-4 flex items-center justify-between border-t border-[#edf3f1] pt-4 dark:border-[#285951]"><div><span className={`rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(manager.status)}`}>{manager.status === "active" ? "Active" : "Inactive"}</span><p className="mt-2 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Registered {formatDate(manager.createdAt)}</p></div><button type="button" onClick={onToggle} disabled={isUpdating} className={`rounded-lg px-3 py-2 text-[10px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60 ${manager.isActive ? "bg-[#b14f4f] hover:bg-[#963f3f]" : "bg-[#145b59] hover:bg-[#0d766a]"}`}>{isUpdating ? "Saving..." : manager.isActive ? "Deactivate manager" : "Activate manager"}</button></div></section></div>;
+}
+
+function AuthorizeManagerModal({ form, setForm, onClose, onSubmit, isSaving, error }: { form: typeof emptyForm; setForm: (form: typeof emptyForm) => void; onClose: () => void; onSubmit: () => void; isSaving: boolean; error: string }) {
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-[#062f2b]/45 p-4" role="dialog" aria-modal="true" aria-labelledby="authorize-manager-title"><section className="w-full max-w-lg rounded-2xl border border-[#dce8e3] bg-white p-5 shadow-2xl dark:border-[#285951] dark:bg-[#103b37]"><div className="flex items-start justify-between gap-4"><div><p className="text-[9px] font-bold uppercase tracking-[.14em] text-[#0d766a] dark:text-[#62c6a5]">Manager access</p><h2 id="authorize-manager-title" className="mt-1 text-lg font-bold">Add / Authorize Manager</h2><p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">Promote an existing customer account to a manager account.</p></div><button type="button" onClick={onClose} aria-label="Close authorize manager form" className="rounded-lg p-1.5 text-[#78918c] hover:bg-[#eaf8f3] dark:hover:bg-[#164c46]"><X size={18} /></button></div><div className="mt-5 space-y-3"><label className="block text-[10px] font-bold">Customer email<input value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} type="email" placeholder="customer@example.com" className="mt-1.5 w-full rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 py-2.5 text-[11px] outline-none focus:border-[#62c6a5] dark:border-[#285951] dark:bg-[#0d3935]" /></label><label className="block text-[10px] font-bold">Business name<input value={form.businessName} onChange={(event) => setForm({ ...form, businessName: event.target.value })} placeholder="e.g. Saffron & Sage Catering" className="mt-1.5 w-full rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 py-2.5 text-[11px] outline-none focus:border-[#62c6a5] dark:border-[#285951] dark:bg-[#0d3935]" /></label><div className="grid gap-3 sm:grid-cols-2"><label className="block text-[10px] font-bold">Contact number<input value={form.contactPhone} onChange={(event) => setForm({ ...form, contactPhone: event.target.value })} placeholder="+880 1XXX-XXXXXX" className="mt-1.5 w-full rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 py-2.5 text-[11px] outline-none focus:border-[#62c6a5] dark:border-[#285951] dark:bg-[#0d3935]" /></label><label className="block text-[10px] font-bold">Business address<input value={form.businessAddress} onChange={(event) => setForm({ ...form, businessAddress: event.target.value })} placeholder="House, road, area, city" className="mt-1.5 w-full rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 py-2.5 text-[11px] outline-none focus:border-[#62c6a5] dark:border-[#285951] dark:bg-[#0d3935]" /></label></div>{error && <p className="rounded-lg border border-[#efc7c7] bg-[#fff3f3] px-3 py-2 text-[10px] font-semibold text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2a9a9]">{error}</p>}</div><div className="mt-5 flex justify-end gap-2 border-t border-[#edf3f1] pt-4 dark:border-[#285951]"><button type="button" onClick={onClose} className="rounded-lg border border-[#c6ddd5] px-4 py-2.5 text-[10px] font-bold text-[#526d67] dark:border-[#31544b] dark:text-[#b8d0c7]">Cancel</button><button type="button" onClick={onSubmit} disabled={isSaving} className="inline-flex items-center gap-2 rounded-lg bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"><ShieldCheck size={13} />{isSaving ? "Authorizing..." : "Authorize manager"}</button></div></section></div>;
+}
+
+export default function AdminManagers() {
+  const router = useRouter();
+  const { user, signOut } = useAuthSession();
+  const [dark, setDark] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const [page, setPage] = useState(1);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [response, setResponse] = useState<AdminManagersResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedManager, setSelectedManager] = useState<AdminManager | null>(null);
+  const [updatingId, setUpdatingId] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setIsLoading(true);
+      setError("");
+      fetchAdminManagers({ page, limit: 5, search, status }).then((result) => {
+        if (active) setResponse(result);
+      }).catch((requestError: unknown) => {
+        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load catering managers.");
+      }).finally(() => {
+        if (active) setIsLoading(false);
+      });
+    }, 220);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [page, reloadToken, search, status]);
+
+  async function handleToggle(manager: AdminManager) {
+    const nextState = !manager.isActive;
+    if (!window.confirm(`${nextState ? "Activate" : "Deactivate"} ${manager.name}'s manager access?`)) return;
+    setUpdatingId(manager.id);
+    setError("");
+    try {
+      const result = await updateAdminManagerStatus(manager.id, nextState);
+      setSelectedManager(result.data);
+      setNotice(result.message);
+      setReloadToken((current) => current + 1);
+    } catch (requestError: unknown) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to update manager access.");
+    } finally {
+      setUpdatingId("");
+    }
+  }
+
+  async function handleAuthorize() {
+    setFormError("");
+    setIsSaving(true);
+    try {
+      const result = await authorizeAdminManager(form);
+      setForm(emptyForm);
+      setFormOpen(false);
+      setNotice(result.message);
+      setPage(1);
+      setReloadToken((current) => current + 1);
+    } catch (requestError: unknown) {
+      setFormError(requestError instanceof Error ? requestError.message : "Unable to authorize this manager.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleSignOut() {
+    await signOut();
+    router.push("/");
+    router.refresh();
+  }
+
+  const managers = response?.data || [];
+  const pagination = response?.pagination || { totalManagers: 0, currentPage: 1, totalPages: 0, limit: 5 };
+  const firstRecord = managers.length ? ((pagination.currentPage - 1) * pagination.limit) + 1 : 0;
+  const lastRecord = managers.length ? firstRecord + managers.length - 1 : 0;
+
+  return <main className={`caterza-dashboard ${dark ? "dark min-h-screen bg-[#102625] text-[#eaf5f0]" : "min-h-screen bg-[#f2f8f7] text-[#193936]"}`}><div className="flex min-h-screen">
+    {mobileOpen && <button type="button" aria-label="Close admin menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-[#062f2b]/40 lg:hidden" />}
+    <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}><div className="flex items-center justify-between px-2"><div><BrandLogo dark={dark} priority /><p className="ml-10 mt-0.5 text-[9px] font-bold uppercase tracking-[.14em] text-[#0d766a] dark:text-[#62c6a5]">Admin portal</p></div><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close admin menu" className="rounded-lg p-1.5 text-[#6f9189] lg:hidden"><X size={18} /></button></div><nav className="mt-8 space-y-1" aria-label="Admin dashboard navigation"><SidebarItem href="/dashboard/admin" label="Dashboard" icon={LayoutDashboard} onClick={() => setMobileOpen(false)} /><SidebarItem href="/dashboard/admin/managers" label="Manage Managers" icon={UsersRound} active onClick={() => setMobileOpen(false)} /><SidebarItem label="Manage Customers" icon={UsersRound} onClick={() => setMobileOpen(false)} /><SidebarItem label="Manage Packages" icon={Building2} onClick={() => setMobileOpen(false)} /><SidebarItem label="Manage Categories" icon={Filter} onClick={() => setMobileOpen(false)} /><SidebarItem label="Manage Bookings" icon={UserCheck} onClick={() => setMobileOpen(false)} /><SidebarItem label="Manage Transactions" icon={ShieldCheck} onClick={() => setMobileOpen(false)} /></nav><div className="mt-auto space-y-1"><DashboardBackToHome dark={dark} /><button type="button" onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button></div></aside>
+    <div className="min-w-0 flex-1"><header className="relative z-20 border-b border-[#dce8e3] bg-white/95 px-5 py-3 dark:border-[#285951] dark:bg-[#092f2c]/95 lg:px-8"><div className="flex items-center justify-between gap-4"><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open admin menu" className="rounded-lg p-2 text-[#0d766a] lg:hidden"><Menu size={20} /></button><div className="min-w-0"><h1 className="truncate text-base font-bold tracking-[-.02em] sm:text-lg">Manage Catering Managers</h1><p className="truncate text-[10px] text-[#78918c] dark:text-[#afd0c6]">Manage catering business accounts and their platform access.</p></div><div className="ml-auto flex items-center gap-2"><button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#d7ebe5] text-[#0d766a] dark:border-[#2d625b] dark:text-[#a9ead5]">{dark ? <Sun size={14} /> : <Moon size={14} />}</button><DashboardAccount name={user?.name || "Admin"} email={user?.email} image={user?.image} role={user?.role || "admin"} dark={dark} /></div></div></header><section className="px-5 py-6 lg:px-8 lg:py-8"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-[9px] font-bold uppercase tracking-[.15em] text-[#0d766a] dark:text-[#62c6a5]">Platform access</p><h2 className="mt-1 text-2xl font-bold tracking-[-.04em] sm:text-3xl">Manage Catering Managers</h2><p className="mt-2 text-[11px] text-[#78918c] dark:text-[#afd0c6]">Review, authorize, and manage registered catering businesses.</p></div><button type="button" onClick={() => { setFormError(""); setFormOpen(true); }} className="inline-flex items-center justify-center gap-2 self-start rounded-lg bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#0d766a] sm:self-auto"><Plus size={13} /> Add / Authorize Manager</button></div>{notice && <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-[#b9e6d7] bg-[#e9faf3] px-3 py-2 text-[10px] font-semibold text-[#267267] dark:border-[#2d665c] dark:bg-[#164c46] dark:text-[#9de5cc]"><span>{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Dismiss notification"><X size={14} /></button></div>}<div className="mt-6 grid gap-3 md:grid-cols-3"><StatCard icon={Building2} label="Total Managers" value={response?.stats.totalManagers || 0} helper="Registered catering businesses" /><StatCard icon={UserCheck} label="Active Managers" value={response?.stats.activeManagers || 0} helper="Authorized and accepting orders" /><StatCard icon={UserX} label="Inactive Managers" value={response?.stats.inactiveManagers || 0} helper="Paused or deactivated accounts" tone="muted" /></div><section className="mt-6 rounded-xl border border-[#dce8e3] bg-white p-3 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]"><div className="flex flex-col gap-2 sm:flex-row"><label className="relative flex-1"><span className="sr-only">Search managers</span><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#86a49d]" /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search by manager name, email, or business name..." className="w-full rounded-lg border border-[#dce8e3] bg-[#f8fcfb] py-2.5 pl-9 pr-3 text-[10px] outline-none focus:border-[#62c6a5] dark:border-[#285951] dark:bg-[#0d3935]" /></label><label className="relative sm:w-44"><span className="sr-only">Filter manager status</span><select value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }} className="w-full appearance-none rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 py-2.5 text-[10px] outline-none focus:border-[#62c6a5] dark:border-[#285951] dark:bg-[#0d3935]"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select><Filter size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#78918c]" /></label><button type="button" onClick={() => { setSearch(""); setStatus("all"); setPage(1); }} className="rounded-lg border border-[#c6ddd5] px-3 py-2.5 text-[10px] font-bold text-[#526d67] dark:border-[#31544b] dark:text-[#b8d0c7]">Clear filters</button></div></section>{error && <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-[#efc7c7] bg-[#fff3f3] px-3 py-2 text-[10px] font-semibold text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2a9a9]"><span>{error}</span><button type="button" onClick={() => setReloadToken((current) => current + 1)} className="font-bold underline">Retry</button></div>}<div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78918c] dark:text-[#afd0c6]"><span>Showing {firstRecord}-{lastRecord} of {pagination.totalManagers} catering managers</span><span>Page {pagination.currentPage} of {Math.max(pagination.totalPages, 1)}</span></div>{isLoading ? <div className="mt-3 overflow-hidden rounded-xl border border-[#dce8e3] bg-white dark:border-[#285951] dark:bg-[#103b37]"><div className="h-12 animate-pulse bg-[#edf5f2] dark:bg-[#16443f]" /><div className="space-y-2 p-4">{[1, 2, 3, 4, 5].map((item) => <div key={item} className="h-12 animate-pulse rounded-lg bg-[#edf5f2] dark:bg-[#16443f]" />)}</div></div> : managers.length ? <section className="overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#103b37]"><div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[980px] text-left text-[9px]"><thead className="bg-[#f8fcfb] text-[8px] font-bold uppercase tracking-[.08em] text-[#8aa39d] dark:bg-[#16443f]"><tr><th className="px-4 py-3">Manager</th><th className="px-4 py-3">Business name</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Contact number</th><th className="px-4 py-3">Business address</th><th className="px-4 py-3">Account status</th><th className="px-4 py-3">Actions</th></tr></thead><tbody>{managers.map((manager) => <tr key={manager.id} className="border-t border-[#edf3f1] dark:border-[#285951]"><td className="px-4 py-3"><div className="flex items-center gap-2"><Avatar manager={manager} /><span className="font-bold">{manager.name}</span></div></td><td className="px-4 py-3">{manager.businessName}</td><td className="px-4 py-3">{manager.email || "Not added"}</td><td className="px-4 py-3">{manager.phone || "Not added"}</td><td className="max-w-[180px] px-4 py-3">{manager.businessAddress}</td><td className="px-4 py-3"><span className={`rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(manager.status)}`}>{manager.status === "active" ? "Active" : "Inactive"}</span></td><td className="px-4 py-3"><div className="flex gap-1.5"><button type="button" onClick={() => setSelectedManager(manager)} className="rounded-md border border-[#c6ddd5] px-2 py-1.5 text-[8px] font-bold text-[#0d766a] dark:border-[#31544b] dark:text-[#9de5cc]">View details</button><button type="button" onClick={() => void handleToggle(manager)} disabled={updatingId === manager.id} className={`rounded-md px-2 py-1.5 text-[8px] font-bold text-white disabled:opacity-50 ${manager.isActive ? "bg-[#b14f4f]" : "bg-[#145b59]"}`}>{manager.isActive ? "Deactivate" : "Activate"}</button></div></td></tr>)}</tbody></table></div><div className="space-y-3 p-3 md:hidden">{managers.map((manager) => <article key={manager.id} className="rounded-lg border border-[#dce8e3] p-3 dark:border-[#285951]"><div className="flex items-start justify-between gap-2"><div className="flex items-center gap-2"><Avatar manager={manager} /><div><p className="text-[10px] font-bold">{manager.name}</p><p className="mt-0.5 text-[9px] text-[#78918c] dark:text-[#afd0c6]">{manager.businessName}</p></div></div><span className={`rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(manager.status)}`}>{manager.status === "active" ? "Active" : "Inactive"}</span></div><div className="mt-3 space-y-1.5 text-[9px] text-[#78918c] dark:text-[#afd0c6]"><p className="flex items-center gap-2"><Mail size={12} />{manager.email || "Not added"}</p><p className="flex items-center gap-2"><Phone size={12} />{manager.phone || "Not added"}</p><p className="flex items-start gap-2"><MapPin size={12} className="mt-0.5 shrink-0" />{manager.businessAddress}</p></div><div className="mt-3 flex gap-2 border-t border-[#edf3f1] pt-3 dark:border-[#285951]"><button type="button" onClick={() => setSelectedManager(manager)} className="flex-1 rounded-md border border-[#c6ddd5] px-2 py-2 text-[9px] font-bold text-[#0d766a] dark:border-[#31544b] dark:text-[#9de5cc]">View details</button><button type="button" onClick={() => void handleToggle(manager)} disabled={updatingId === manager.id} className={`flex-1 rounded-md px-2 py-2 text-[9px] font-bold text-white disabled:opacity-50 ${manager.isActive ? "bg-[#b14f4f]" : "bg-[#145b59]"}`}>{manager.isActive ? "Deactivate" : "Activate"}</button></div></article>)}</div></section> : <section className="rounded-xl border border-dashed border-[#b9ddd3] bg-white px-6 py-16 text-center dark:border-[#39766c] dark:bg-[#103b37]"><UsersRound size={24} className="mx-auto text-[#0d766a] dark:text-[#62c6a5]" /><p className="mt-3 text-sm font-bold">No catering managers found</p><p className="mt-1 text-[11px] text-[#78918c] dark:text-[#afd0c6]">Try clearing the filters or authorize an existing customer account.</p></section>}<div className="mt-4 flex items-center justify-end gap-2"><button type="button" disabled={pagination.currentPage <= 1 || isLoading} onClick={() => setPage((current) => current - 1)} className="rounded-lg border border-[#c6ddd5] px-3 py-2 text-[10px] font-bold text-[#526d67] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#31544b] dark:text-[#b8d0c7]">Previous</button><button type="button" disabled={pagination.currentPage >= pagination.totalPages || isLoading} onClick={() => setPage((current) => current + 1)} className="rounded-lg bg-[#145b59] px-3 py-2 text-[10px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Next</button></div></section></div>
+   </div>{selectedManager && <ManagerDetails manager={selectedManager} onClose={() => setSelectedManager(null)} onToggle={() => void handleToggle(selectedManager)} isUpdating={updatingId === selectedManager.id} />}{formOpen && <AuthorizeManagerModal form={form} setForm={setForm} onClose={() => setFormOpen(false)} onSubmit={() => void handleAuthorize()} isSaving={isSaving} error={formError} />}</main>;
+}
