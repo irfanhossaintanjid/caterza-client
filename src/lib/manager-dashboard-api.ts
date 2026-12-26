@@ -122,6 +122,34 @@ export type ManagerPaymentsResponse = {
   };
 };
 
+export type ManagerBusinessProfile = {
+  id: string | null;
+  businessName: string;
+  businessCategory: string;
+  businessDescription: string;
+  businessImage: string | null;
+  businessAddress: string;
+  contactPhone: string;
+  manager: {
+    name: string;
+    email: string;
+    phone: string;
+    image: string | null;
+  };
+  role: "manager";
+};
+
+export type ManagerBusinessProfileInput = {
+  businessName: string;
+  businessCategory: string;
+  businessDescription: string;
+  businessAddress: string;
+  contactPhone: string;
+  managerName: string;
+  managerPhone: string;
+  businessImage: string | null;
+};
+
 export type ManagerDashboardData = {
   user: {
     name: string;
@@ -240,6 +268,56 @@ export async function fetchManagerPayments(query: ManagerPaymentsQuery = {}) {
   }
 
   return payload as ManagerPaymentsResponse;
+}
+
+export async function fetchManagerProfile() {
+  const response = await fetch(`${API_BASE_URL}/api/manager/profile`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to load the business profile."));
+  }
+
+  const payload = await response.json() as { data?: ManagerBusinessProfile };
+  if (!payload.data) throw new Error("The business profile response was incomplete.");
+  return payload.data;
+}
+
+export async function updateManagerProfile(input: ManagerBusinessProfileInput) {
+  const response = await fetch(`${API_BASE_URL}/api/manager/profile`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to update the business profile."));
+  }
+
+  const payload = await response.json() as { data?: ManagerBusinessProfile };
+  if (!payload.data) throw new Error("The updated business profile response was incomplete.");
+  return payload.data;
+}
+
+export async function uploadManagerProfileImage(file: File) {
+  const formData = new FormData();
+  formData.append("image", file);
+  const response = await fetch(`${API_BASE_URL}/api/uploads/manager-profile-image`, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Business image upload failed. Please try again."));
+  }
+
+  const payload = await response.json() as { data?: { imageUrl?: string } };
+  if (!payload.data?.imageUrl) throw new Error("The business image upload response was incomplete.");
+  return payload.data.imageUrl;
 }
 
 export async function updateManagerBookingStatus(bookingId: string, bookingStatus: string) {
