@@ -16,7 +16,7 @@ export type ManagerPackage = {
   updatedAt: string | null;
 };
 
-export type ManagerPackagesQuery = {
+export type ManagerPackageFilters = {
   page?: number;
   limit?: number;
   search?: string;
@@ -25,64 +25,6 @@ export type ManagerPackagesQuery = {
   sort?: "default" | "priceAsc" | "priceDesc";
 };
 
-export type ManagerPackagesResult = {
-  packages: ManagerPackage[];
-  categories: CatalogCategory[];
-  pagination: {
-    totalPackages: number;
-    currentPage: number;
-    totalPages: number;
-    limit: number;
-  };
-};
-
-function queryString(query: ManagerPackagesQuery) {
-  const params = new URLSearchParams();
-  Object.entries(query).forEach(([key, value]) => {
-    if (value !== undefined && value !== "") params.set(key, String(value));
-  });
-  const value = params.toString();
-  return value ? `?${value}` : "";
-}
-
-async function request<T>(path: string, init?: RequestInit) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    credentials: "include",
-    cache: "no-store",
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  });
-
-  if (!response.ok) throw new Error(await readApiError(response, "Unable to complete the package request."));
-  return response.json() as Promise<T>;
-}
-
-export async function fetchManagerPackages(query: ManagerPackagesQuery = {}): Promise<ManagerPackagesResult> {
-  const payload = await request<{
-    data?: ManagerPackage[];
-    pagination?: ManagerPackagesResult["pagination"];
-    totalPackages?: number;
-    currentPage?: number;
-    totalPages?: number;
-    limit?: number;
-  }>(`/api/manager/packages${queryString(query)}`);
-
-  const packages = payload.data ?? [];
-  const pagination = payload.pagination ?? {
-    totalPackages: payload.totalPackages ?? packages.length,
-    currentPage: payload.currentPage ?? query.page ?? 1,
-    totalPages: payload.totalPages ?? (packages.length ? 1 : 0),
-    limit: payload.limit ?? query.limit ?? packages.length,
-  };
-
-  return { packages, pagination, categories: [] };
-}
-
-export async function fetchManagerCategories() {
-  const payload = await request<{ data?: CatalogCategory[] }>("/api/categories");
-  return payload.data ?? [];
-}
-
 export type ManagerPackageInput = {
   name: string;
   description: string;
@@ -90,21 +32,92 @@ export type ManagerPackageInput = {
   categoryId: string;
   pricePerPerson: number;
   minGuests: number;
-  menuItems: Array<{ name: string; description?: string; category?: string }>;
+  menuItems: Array<{ name: string; description: string; category: string }>;
 };
 
+export type ManagerPackagePagination = {
+  totalPackages: number;
+  currentPage: number;
+  totalPages: number;
+  limit: number;
+};
+
+function createQueryString(filters: ManagerPackageFilters) {
+  const params = new URLSearchParams();
+
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  });
+
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+async function requestJson<T>(path: string, init?: RequestInit) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to complete the package request."));
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function fetchManagerPackages(filters: ManagerPackageFilters = {}) {
+  const payload = await requestJson<{
+    data?: ManagerPackage[];
+    pagination?: ManagerPackagePagination;
+    totalPackages?: number;
+    currentPage?: number;
+    totalPages?: number;
+    limit?: number;
+  }>(`/api/manager/packages${createQueryString(filters)}`);
+  const packages = payload.data ?? [];
+
+  return {
+    packages,
+    pagination: payload.pagination ?? {
+      totalPackages: payload.totalPackages ?? packages.length,
+      currentPage: payload.currentPage ?? filters.page ?? 1,
+      totalPages: payload.totalPages ?? (packages.length ? 1 : 0),
+      limit: payload.limit ?? filters.limit ?? 12,
+    },
+  };
+}
+
+export async function fetchManagerCategories() {
+  const payload = await requestJson<{ data?: CatalogCategory[] }>("/api/categories");
+  return payload.data ?? [];
+}
+
 export async function createManagerPackage(input: ManagerPackageInput) {
-  const payload = await request<{ data?: ManagerPackage }>("/api/manager/packages", { method: "POST", body: JSON.stringify(input) });
+  const payload = await requestJson<{ data?: ManagerPackage }>("/api/manager/packages", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
   if (!payload.data) throw new Error("The created package response was incomplete.");
   return payload.data;
 }
 
 export async function updateManagerPackage(id: string, input: ManagerPackageInput) {
-  const payload = await request<{ data?: ManagerPackage }>(`/api/manager/packages/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(input) });
+  const payload = await requestJson<{ data?: ManagerPackage }>(`/api/manager/packages/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+
   if (!payload.data) throw new Error("The updated package response was incomplete.");
   return payload.data;
 }
 
-export async function setManagerPackageActive(id: string, isActive: boolean) {
-  await request(`/api/manager/packages/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ isActive }) });
+export async function updateManagerPackageStatus(id: string, isActive: boolean) {
+  return requestJson<{ message?: string }>(`/api/manager/packages/${encodeURIComponent(id)}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ isActive }),
+  });
 }
