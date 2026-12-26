@@ -44,6 +44,18 @@ function AccountAvatar({ profile }: { profile: CustomerProfile }) {
   </span>;
 }
 
+function AccountIdentity({ profile }: { profile: CustomerProfile }) {
+  const role = roleLabel(profile.role).toLowerCase();
+
+  return <div className="flex min-w-0 items-center gap-2" aria-label={`${role} ${profile.name}`}>
+    <div className="min-w-0 text-right">
+      <p className="max-w-[150px] truncate text-[11px] font-bold text-[#302e4b] dark:text-[#f3f0ff]">{profile.name}</p>
+      <p className="text-[9px] font-bold uppercase tracking-[.08em] text-[#6656cf] dark:text-[#d0caff]">{role}</p>
+    </div>
+    <AccountAvatar profile={profile} />
+  </div>;
+}
+
 export default function CustomerProfile() {
   const router = useRouter();
   const { signOut, refresh } = useAuthSession();
@@ -158,12 +170,15 @@ export default function CustomerProfile() {
           <Link href="/dashboard/payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><WalletCards size={14} /> Payment History <ChevronRight className="ml-auto" size={13} /></Link>
           <span className="flex items-center gap-3 rounded-lg bg-[#6656cf] px-3 py-2.5 text-white"><UsersRound size={14} /> My Profile</span>
         </nav>
-        <button type="button" onClick={handleSignOut} className="mt-auto flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button>
+        <div className="mt-auto space-y-1">
+          <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><ChevronRight className="rotate-180" size={14} /> Back to Home</Link>
+          <button type="button" onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button>
+        </div>
       </aside>
 
       <div className="min-w-0 flex-1">
         <header className="border-b border-[#ded9ee] bg-white/90 px-5 py-3 backdrop-blur dark:border-[#2c4a45] dark:bg-[#102625]/90 lg:px-8">
-          <div className="flex items-center justify-between gap-4"><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu" className="rounded-lg p-2 text-[#6656cf] lg:hidden"><Menu size={20} /></button><div className="min-w-0"><h1 className="truncate text-base font-bold tracking-[-.02em] sm:text-lg">My Profile</h1><p className="truncate text-[10px] text-[#85819b] dark:text-[#acc2bb]">Manage your personal information</p></div><div className="ml-auto flex items-center gap-2"><button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#ded9ee] text-[#6656cf] dark:border-[#38534d] dark:text-[#d0caff]">{dark ? <Sun size={14} /> : <Moon size={14} />}</button>{profile && <AccountAvatar profile={profile} />}</div></div>
+          <div className="flex items-center justify-between gap-4"><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu" className="rounded-lg p-2 text-[#6656cf] lg:hidden"><Menu size={20} /></button><div className="min-w-0"><h1 className="truncate text-base font-bold tracking-[-.02em] sm:text-lg">My Profile</h1><p className="truncate text-[10px] text-[#85819b] dark:text-[#acc2bb]">Manage your personal information</p></div><div className="ml-auto flex items-center gap-2"><button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#ded9ee] text-[#6656cf] dark:border-[#38534d] dark:text-[#d0caff]">{dark ? <Sun size={14} /> : <Moon size={14} />}</button>{profile && <AccountIdentity profile={profile} />}</div></div>
         </header>
 
         <section className="px-5 py-6 lg:px-8 lg:py-8">
