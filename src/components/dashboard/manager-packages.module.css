@@ -1,0 +1,50 @@
+.page :global(.form-label) {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: #526d67;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.page :global(.form-input) {
+  width: 100%;
+  min-height: 2.35rem;
+  border: 1px solid #dce8e3;
+  border-radius: 0.55rem;
+  background: #f8fcfb;
+  color: #193936;
+  padding: 0.58rem 0.72rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.page :global(.form-input::placeholder) {
+  color: #9bb2ad;
+}
+
+.page :global(.form-input:focus) {
+  border-color: #62c6a5;
+  box-shadow: 0 0 0 3px #d9f4eb;
+}
+
+.page.dark :global(.form-label) {
+  color: #b8d0c7;
+}
+
+.page.dark :global(.form-input) {
+  border-color: #285951;
+  background: #103b37;
+  color: #eaf5f0;
+}
+
+.page.dark :global(.form-input::placeholder) {
+  color: #789f96;
+}
+
+.page.dark :global(.form-input:focus) {
+  border-color: #62c6a5;
+  box-shadow: 0 0 0 3px #1d665c;
+}

@@ -34,6 +34,7 @@ import {
 import { useAuthSession } from "@/lib/auth-session";
 import type { CatalogCategory } from "@/lib/catalog-api";
 import { useRouter } from "next/navigation";
+import styles from "./manager-packages.module.css";
 
 const fallbackImage = "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1200&q=85";
 
@@ -48,7 +49,8 @@ function statusClass(isActive: boolean) {
 }
 
 function SidebarLink({ href, label, icon: Icon, active, onClick }: { href: string; label: string; icon: typeof LayoutDashboard; active?: boolean; onClick: () => void }) {
-  return <Link href={href} onClick={onClick} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold transition ${active ? "bg-[#145b59] text-white" : "text-[#526d67] hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"}`}>
+  const destination = href === "/dashboard/manager#booking-requests" ? "/dashboard/manager/booking-requests" : href;
+  return <Link href={destination} onClick={onClick} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold transition ${active ? "bg-[#145b59] text-white" : "text-[#526d67] hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"}`}>
     <Icon size={14} /><span>{label}</span>{!active && <ChevronRight className="ml-auto" size={13} />}
   </Link>;
 }
@@ -223,7 +225,7 @@ export default function ManagerPackages() {
     }
   }
 
-  return <main className={`caterza-dashboard ${dark ? "dark min-h-screen bg-[#102625] text-[#eaf5f0]" : "min-h-screen bg-[#f2f8f7] text-[#193936]"}`}>
+  return <main className={`${styles.page} caterza-dashboard ${dark ? "dark min-h-screen bg-[#102625] text-[#eaf5f0]" : "min-h-screen bg-[#f2f8f7] text-[#193936]"}`}>
     <div className="flex min-h-screen">
       {mobileOpen && <button type="button" aria-label="Close manager menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-[#062f2b]/40 lg:hidden" />}
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}><div className="flex items-center justify-between px-2"><div><BrandLogo dark={dark} priority /><p className="ml-10 mt-0.5 text-[9px] font-bold uppercase tracking-[.14em] text-[#0d766a] dark:text-[#62c6a5]">Manager portal</p></div><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close manager menu" className="rounded-lg p-1.5 text-[#6f9189] lg:hidden"><X size={18} /></button></div><nav className="mt-8 space-y-1" aria-label="Manager dashboard navigation"><SidebarLink href="/dashboard/manager" label="Dashboard" icon={LayoutDashboard} onClick={() => setMobileOpen(false)} /><SidebarLink href="/dashboard/manager/packages" label="My Packages" icon={PackageCheck} active onClick={() => setMobileOpen(false)} /><SidebarLink href="/dashboard/manager#booking-requests" label="Booking Requests" icon={ClipboardList} onClick={() => setMobileOpen(false)} /><SidebarLink href="/dashboard/manager#upcoming-events" label="Events" icon={CalendarDays} onClick={() => setMobileOpen(false)} /><SidebarLink href="/dashboard/manager#payments" label="Payments" icon={CreditCard} onClick={() => setMobileOpen(false)} /><SidebarLink href="/dashboard/manager#business-profile" label="Business Profile" icon={Building2} onClick={() => setMobileOpen(false)} /></nav><div className="mt-auto space-y-1"><DashboardBackToHome dark={dark} /><button type="button" onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button></div></aside>

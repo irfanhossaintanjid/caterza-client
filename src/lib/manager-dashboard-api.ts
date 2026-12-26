@@ -19,6 +19,38 @@ export type ManagerDashboardBooking = {
   createdAt: string | null;
 };
 
+export type ManagerBooking = ManagerDashboardBooking & {
+  category: string;
+  eventType: string;
+};
+
+export type ManagerBookingQuery = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  bookingStatus?: string;
+  eventDate?: string;
+  sort?: "newest" | "oldest" | "eventSoonest" | "eventLatest";
+};
+
+export type ManagerBookingStats = {
+  totalRequests: number;
+  pendingRequests: number;
+  acceptedRequests: number;
+  rejectedRequests: number;
+};
+
+export type ManagerBookingsResponse = {
+  data: ManagerBooking[];
+  stats: ManagerBookingStats;
+  pagination: {
+    totalBookings: number;
+    currentPage: number;
+    totalPages: number;
+    limit: number;
+  };
+};
+
 export type ManagerDashboardData = {
   user: {
     name: string;
@@ -61,4 +93,46 @@ export async function fetchManagerDashboard() {
   }
 
   return payload.data;
+}
+
+function createQueryString(query: ManagerBookingQuery) {
+  const params = new URLSearchParams();
+
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  });
+
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : "";
+}
+
+export async function fetchManagerBookings(query: ManagerBookingQuery = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/manager/bookings${createQueryString(query)}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to load booking requests."));
+  }
+
+  const payload = await response.json() as Partial<ManagerBookingsResponse>;
+  if (!payload.data || !payload.stats || !payload.pagination) {
+    throw new Error("The booking requests response was incomplete.");
+  }
+
+  return payload as ManagerBookingsResponse;
+}
+
+export async function updateManagerBookingStatus(bookingId: string, bookingStatus: string) {
+  const response = await fetch(`${API_BASE_URL}/api/manager/bookings/${encodeURIComponent(bookingId)}/status`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bookingStatus }),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to update this booking request."));
+  }
 }
