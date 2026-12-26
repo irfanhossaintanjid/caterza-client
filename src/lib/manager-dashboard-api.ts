@@ -51,6 +51,32 @@ export type ManagerBookingsResponse = {
   };
 };
 
+export type ManagerEventQuery = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: "confirmed" | "preparation" | "in_progress" | "completed" | "";
+  eventDate?: string;
+};
+
+export type ManagerEventStats = {
+  upcomingEvents: number;
+  preparationEvents: number;
+  inProgressEvents: number;
+  completedEvents: number;
+};
+
+export type ManagerEventsResponse = {
+  data: ManagerBooking[];
+  stats: ManagerEventStats;
+  pagination: {
+    totalEvents: number;
+    currentPage: number;
+    totalPages: number;
+    limit: number;
+  };
+};
+
 export type ManagerDashboardData = {
   user: {
     name: string;
@@ -122,6 +148,24 @@ export async function fetchManagerBookings(query: ManagerBookingQuery = {}) {
   }
 
   return payload as ManagerBookingsResponse;
+}
+
+export async function fetchManagerEvents(query: ManagerEventQuery = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/manager/events${createQueryString(query)}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to load manager events."));
+  }
+
+  const payload = await response.json() as Partial<ManagerEventsResponse>;
+  if (!payload.data || !payload.stats || !payload.pagination) {
+    throw new Error("The manager events response was incomplete.");
+  }
+
+  return payload as ManagerEventsResponse;
 }
 
 export async function updateManagerBookingStatus(bookingId: string, bookingStatus: string) {

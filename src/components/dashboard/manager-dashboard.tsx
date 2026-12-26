@@ -179,7 +179,7 @@ export default function ManagerDashboard() {
           <SidebarLink href="#overview" label="Dashboard" icon={LayoutDashboard} active onClick={() => setMobileOpen(false)} />
           <SidebarLink href="/dashboard/manager/packages" label="My Packages" icon={PackageCheck} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="/dashboard/manager/booking-requests" label="Booking Requests" icon={ClipboardList} onClick={() => setMobileOpen(false)} />
-          <SidebarLink href="#upcoming-events" label="Events" icon={CalendarDays} onClick={() => setMobileOpen(false)} />
+          <SidebarLink href="/dashboard/manager/events" label="Events" icon={CalendarDays} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="#payments" label="Payments" icon={CreditCard} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="#business-profile" label="Business Profile" icon={Building2} onClick={() => setMobileOpen(false)} />
         </nav>
