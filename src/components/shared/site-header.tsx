@@ -38,6 +38,14 @@ function getDisplayName(user: AuthUser) {
   return emailName || "Caterza User";
 }
 
+function getDashboardLink(user: AuthUser) {
+  if (user.role?.trim().toLowerCase() === "manager") {
+    return { href: "/dashboard/manager", label: "Manager Dashboard" };
+  }
+
+  return { href: "/dashboard", label: "Customer Dashboard" };
+}
+
 function UserAvatar({ user }: { user: AuthUser }) {
   const displayName = getDisplayName(user);
 
@@ -62,6 +70,7 @@ function UserAccountControl({ user, onSignOut, signingOut, mobile = false }: { u
   const [accountOpen, setAccountOpen] = useState(false);
   const displayName = getDisplayName(user);
   const roleLabel = getRoleLabel(user.role);
+  const dashboardLink = getDashboardLink(user);
 
   return (
     <div className={mobile ? "w-full" : "relative"}>
@@ -76,7 +85,7 @@ function UserAccountControl({ user, onSignOut, signingOut, mobile = false }: { u
       {accountOpen && <div className={mobile ? "mt-2 rounded-xl border border-[#d7ebe5] bg-white p-3 dark:border-[#2d625b] dark:bg-[#16433f]" : "absolute right-0 top-[calc(100%+8px)] z-30 w-56 rounded-xl border border-[#d7ebe5] bg-white p-3 shadow-[0_12px_30px_rgba(20,91,89,.14)] dark:border-[#2d625b] dark:bg-[#16433f]"}>
         <p className="truncate text-[11px] font-semibold text-[#173f3a] dark:text-[#e4fff7]">{user.email || "Authenticated user"}</p>
         <p className="mt-1 text-[10px] text-[#718f89] dark:text-[#b5d7ce]">Signed in as {roleLabel}</p>
-        <Link href="/dashboard" onClick={() => setAccountOpen(false)} className="mt-3 block rounded-lg border border-[#d7ebe5] px-3 py-2 text-center text-[10px] font-bold text-[#0d766a] transition hover:bg-[#eaf8f3] dark:border-[#2d625b] dark:text-[#a9ead5] dark:hover:bg-[#1d665c]">Customer Dashboard</Link>
+        <Link href={dashboardLink.href} onClick={() => setAccountOpen(false)} className="mt-3 block rounded-lg border border-[#d7ebe5] px-3 py-2 text-center text-[10px] font-bold text-[#0d766a] transition hover:bg-[#eaf8f3] dark:border-[#2d625b] dark:text-[#a9ead5] dark:hover:bg-[#1d665c]">{dashboardLink.label}</Link>
         <button type="button" onClick={onSignOut} disabled={signingOut} className="mt-2 w-full rounded-lg bg-[#145b59] px-3 py-2 text-[10px] font-bold text-white transition hover:bg-[#0c4947] disabled:cursor-not-allowed disabled:opacity-60">{signingOut ? "Signing out..." : "Sign out"}</button>
       </div>}
     </div>
