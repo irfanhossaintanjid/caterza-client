@@ -77,6 +77,51 @@ export type ManagerEventsResponse = {
   };
 };
 
+export type ManagerPayment = {
+  _id: string;
+  transactionId: string;
+  bookingId: string;
+  bookingNumber: string;
+  customer: {
+    name: string;
+    email: string | null;
+    image: string | null;
+  };
+  packageName: string;
+  paymentDate: string | null;
+  paymentMethod: string;
+  amount: number;
+  status: string;
+};
+
+export type ManagerPaymentsQuery = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  paymentDate?: string;
+  sort?: "newest" | "oldest";
+};
+
+export type ManagerPaymentStats = {
+  totalRevenueReceived: number;
+  successfulTransactions: number;
+  pendingPayments: number;
+  completedEventsAwaitingPayment: number;
+};
+
+export type ManagerPaymentsResponse = {
+  data: ManagerPayment[];
+  awaitingPaymentEvents: ManagerBooking[];
+  stats: ManagerPaymentStats;
+  pagination: {
+    totalPayments: number;
+    currentPage: number;
+    totalPages: number;
+    limit: number;
+  };
+};
+
 export type ManagerDashboardData = {
   user: {
     name: string;
@@ -132,6 +177,17 @@ function createQueryString(query: ManagerBookingQuery) {
   return queryString ? `?${queryString}` : "";
 }
 
+function createPaymentQueryString(query: ManagerPaymentsQuery) {
+  const params = new URLSearchParams();
+
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  });
+
+  const queryString = params.toString();
+  return queryString ? `?${queryString}` : "";
+}
+
 export async function fetchManagerBookings(query: ManagerBookingQuery = {}) {
   const response = await fetch(`${API_BASE_URL}/api/manager/bookings${createQueryString(query)}`, {
     credentials: "include",
@@ -166,6 +222,24 @@ export async function fetchManagerEvents(query: ManagerEventQuery = {}) {
   }
 
   return payload as ManagerEventsResponse;
+}
+
+export async function fetchManagerPayments(query: ManagerPaymentsQuery = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/manager/payments${createPaymentQueryString(query)}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to load manager payments."));
+  }
+
+  const payload = await response.json() as Partial<ManagerPaymentsResponse>;
+  if (!payload.data || !payload.awaitingPaymentEvents || !payload.stats || !payload.pagination) {
+    throw new Error("The manager payments response was incomplete.");
+  }
+
+  return payload as ManagerPaymentsResponse;
 }
 
 export async function updateManagerBookingStatus(bookingId: string, bookingStatus: string) {

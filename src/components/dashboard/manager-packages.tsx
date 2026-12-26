@@ -53,6 +53,8 @@ function SidebarLink({ href, label, icon: Icon, active, onClick }: { href: strin
     ? "/dashboard/manager/booking-requests"
     : href === "/dashboard/manager#upcoming-events"
       ? "/dashboard/manager/events"
+      : href === "/dashboard/manager#payments"
+        ? "/dashboard/manager/payments"
       : href;
   return <Link href={destination} onClick={onClick} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold transition ${active ? "bg-[#145b59] text-white" : "text-[#526d67] hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"}`}>
     <Icon size={14} /><span>{label}</span>{!active && <ChevronRight className="ml-auto" size={13} />}

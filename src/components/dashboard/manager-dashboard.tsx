@@ -180,7 +180,7 @@ export default function ManagerDashboard() {
           <SidebarLink href="/dashboard/manager/packages" label="My Packages" icon={PackageCheck} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="/dashboard/manager/booking-requests" label="Booking Requests" icon={ClipboardList} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="/dashboard/manager/events" label="Events" icon={CalendarDays} onClick={() => setMobileOpen(false)} />
-          <SidebarLink href="#payments" label="Payments" icon={CreditCard} onClick={() => setMobileOpen(false)} />
+          <SidebarLink href="/dashboard/manager/payments" label="Payments" icon={CreditCard} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="#business-profile" label="Business Profile" icon={Building2} onClick={() => setMobileOpen(false)} />
         </nav>
         <div className="mt-auto space-y-1"><DashboardBackToHome dark={dark} /><button type="button" onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button></div>
