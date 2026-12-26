@@ -177,7 +177,7 @@ export default function ManagerDashboard() {
         <div className="flex items-center justify-between px-2"><div><BrandLogo dark={dark} priority /><p className="ml-10 mt-0.5 text-[9px] font-bold uppercase tracking-[.14em] text-[#0d766a] dark:text-[#62c6a5]">Manager portal</p></div><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close manager menu" className="rounded-lg p-1.5 text-[#6f9189] lg:hidden"><X size={18} /></button></div>
         <nav className="mt-8 space-y-1" aria-label="Manager dashboard navigation">
           <SidebarLink href="#overview" label="Dashboard" icon={LayoutDashboard} active onClick={() => setMobileOpen(false)} />
-          <SidebarLink href="#packages" label="My Packages" icon={PackageCheck} onClick={() => setMobileOpen(false)} />
+          <SidebarLink href="/dashboard/manager/packages" label="My Packages" icon={PackageCheck} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="#booking-requests" label="Booking Requests" icon={ClipboardList} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="#upcoming-events" label="Events" icon={CalendarDays} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="#payments" label="Payments" icon={CreditCard} onClick={() => setMobileOpen(false)} />

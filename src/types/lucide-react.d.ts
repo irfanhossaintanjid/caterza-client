@@ -28,6 +28,7 @@ declare module "lucide-react/dist/cjs/lucide-react.js" {
   export const MoveUpRight: ComponentType<LucideProps>;
   export const Phone: ComponentType<LucideProps>;
   export const PackageCheck: ComponentType<LucideProps>;
+  export const Plus: ComponentType<LucideProps>;
   export const Play: ComponentType<LucideProps>;
   export const Quote: ComponentType<LucideProps>;
   export const Search: ComponentType<LucideProps>;
