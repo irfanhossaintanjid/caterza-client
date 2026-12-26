@@ -7,6 +7,7 @@ export type ManagerPackage = {
   category: string;
   name: string;
   description: string;
+  additionalInfo?: string;
   image: string;
   pricePerPerson: number;
   minGuests: number | null;
@@ -28,11 +29,13 @@ export type ManagerPackageFilters = {
 export type ManagerPackageInput = {
   name: string;
   description: string;
+  additionalInfo?: string;
   image: string;
   categoryId: string;
   pricePerPerson: number;
   minGuests: number;
   menuItems: Array<{ name: string; description: string; category: string }>;
+  isActive?: boolean;
 };
 
 export type ManagerPackagePagination = {
@@ -120,4 +123,22 @@ export async function updateManagerPackageStatus(id: string, isActive: boolean) 
     method: "PATCH",
     body: JSON.stringify({ isActive }),
   });
+}
+
+export async function uploadManagerPackageImage(file: File) {
+  const formData = new FormData();
+  formData.append("image", file);
+  const response = await fetch(`${API_BASE_URL}/api/uploads/package-image`, {
+    method: "POST",
+    body: formData,
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Package image upload failed. Please try again."));
+  }
+
+  const payload = await response.json() as { data?: { imageUrl?: string } };
+  if (!payload.data?.imageUrl) throw new Error("The package image upload response was incomplete.");
+  return payload.data.imageUrl;
 }

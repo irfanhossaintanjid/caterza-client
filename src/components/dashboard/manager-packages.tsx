@@ -186,9 +186,7 @@ export default function ManagerPackages() {
   }
 
   function openCreateForm() {
-    setEditingPackage(null);
-    setFormError("");
-    setFormOpen(true);
+    router.push("/dashboard/manager/packages/new");
   }
 
   function openEditForm(packageItem: ManagerPackage) {
