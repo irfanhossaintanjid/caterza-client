@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CustomerExplorePackages from "@/components/dashboard/customer-explore-packages";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Explore Packages | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <CustomerExplorePackages />;
+  return <DashboardAuthGuard role="customer"><CustomerExplorePackages /></DashboardAuthGuard>;
 }

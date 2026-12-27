@@ -9,6 +9,7 @@ import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/da
 import { useAuthSession } from "@/lib/auth-session";
 import { type CatalogPackage, fetchPackageById } from "@/lib/catalog-api";
 import { createCustomerBooking } from "@/lib/customer-bookings-api";
+import { getUserFacingError, showError, showSuccess, showWarning } from "@/lib/notifications/toast";
 
 const ArrowLeft = ChevronRight;
 
@@ -61,7 +62,11 @@ export default function CustomerBookingCreate() {
         setGuestCount(String(loadedPackage.minGuests || 1));
       })
       .catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load the selected package.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load the selected package.");
+          setError(message);
+          showError(message);
+        }
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -96,7 +101,9 @@ export default function CustomerBookingCreate() {
     const formData = new FormData(event.currentTarget);
     const guests = Number(formData.get("guestCount"));
     if (!Number.isInteger(guests) || guests < (packageItem.minGuests || 1)) {
-      setError(`This package requires at least ${packageItem.minGuests || 1} guests.`);
+      const message = `This package requires at least ${packageItem.minGuests || 1} guests.`;
+      setError(message);
+      showWarning(message);
       return;
     }
 
@@ -111,10 +118,13 @@ export default function CustomerBookingCreate() {
         specialRequirements: String(formData.get("specialRequirements") || ""),
       }, makeIdempotencyKey());
       setSuccess("Booking request submitted. Redirecting to your booking details...");
+      showSuccess("Booking request submitted successfully.");
       router.push(`/dashboard/customer/bookings/${booking._id}`);
       router.refresh();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to submit your booking request.");
+      const message = getUserFacingError(submitError, "Unable to submit your booking request.");
+      setError(message);
+      showError(message);
     } finally {
       setIsSubmitting(false);
     }

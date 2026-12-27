@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ManagerBusinessProfile from "@/components/dashboard/manager-business-profile";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Business Profile | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ManagerBusinessProfile />;
+  return <DashboardAuthGuard role="manager"><ManagerBusinessProfile /></DashboardAuthGuard>;
 }

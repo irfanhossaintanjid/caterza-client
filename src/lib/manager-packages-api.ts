@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 import type { CatalogCategory, CatalogMenuItem } from "@/lib/catalog-api";
 
 export type ManagerPackage = {
@@ -34,7 +34,7 @@ export type ManagerPackageInput = {
   categoryId: string;
   pricePerPerson: number;
   minGuests: number;
-  menuItems: Array<{ name: string; description: string; category: string }>;
+  menuItems: Array<{ name: string; description: string; category: string; image?: string }>;
   isActive?: boolean;
 };
 
@@ -57,7 +57,7 @@ function createQueryString(filters: ManagerPackageFilters) {
 }
 
 async function requestJson<T>(path: string, init?: RequestInit) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: "include",
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
@@ -125,10 +125,16 @@ export async function updateManagerPackageStatus(id: string, isActive: boolean) 
   });
 }
 
+export async function deleteManagerPackage(id: string) {
+  return requestJson<{ message?: string }>(`/api/manager/packages/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export async function uploadManagerPackageImage(file: File) {
   const formData = new FormData();
   formData.append("image", file);
-  const response = await fetch(`${API_BASE_URL}/api/uploads/package-image`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/uploads/package-image`, {
     method: "POST",
     body: formData,
     credentials: "include",

@@ -9,6 +9,7 @@ import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { type CatalogCategory, type CatalogPackage, type CatalogPagination, fetchCategories, fetchPackages } from "@/lib/catalog-api";
+import { getUserFacingError, showError } from "@/lib/notifications/toast";
 
 const pageSize = 6;
 const heroImage = "https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1400&q=85";
@@ -66,8 +67,11 @@ export default function CustomerExplorePackages() {
       .then((loadedCategories) => {
         if (active) setCategories(loadedCategories);
       })
-      .catch(() => {
-        if (active) setCategories([]);
+      .catch((requestError: unknown) => {
+        if (active) {
+          setCategories([]);
+          showError(getUserFacingError(requestError, "Unable to load catering categories."));
+        }
       });
 
     return () => {
@@ -88,7 +92,9 @@ export default function CustomerExplorePackages() {
       .catch((requestError: unknown) => {
         if (!active) return;
         setPackages([]);
-        setError(requestError instanceof Error ? requestError.message : "Unable to load catering packages.");
+        const message = getUserFacingError(requestError, "Unable to load catering packages.");
+        setError(message);
+        showError(message);
       })
       .finally(() => {
         if (active) setIsLoading(false);

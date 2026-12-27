@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import BrandLogo from "@/components/shared/brand-logo";
+import ConfirmationDialog from "@/components/shared/confirmation-dialog";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { cancelCustomerBooking, fetchCustomerBookings, type CustomerBooking, type CustomerBookingStats, type CustomerBookingsPagination, type CustomerBookingsResponse } from "@/lib/customer-bookings-api";
 import { initializeCustomerPayment } from "@/lib/customer-payments-api";
+import { dismissToast, getUserFacingError, showError, showInfo, showLoading, showSuccess } from "@/lib/notifications/toast";
 
 const pageSize = 8;
 
@@ -60,6 +62,21 @@ function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function isAwaitingPayment(bookingStatus: string, paymentStatus: string) {
+  return bookingStatus === "completed" && ["unpaid", "pending", "failed"].includes(paymentStatus);
+}
+
+function paymentBadgeLabel(bookingStatus: string, paymentStatus: string) {
+  return isAwaitingPayment(bookingStatus, paymentStatus) ? "Awaiting Payment" : statusLabel(paymentStatus);
+}
+
+function paymentBadgeClass(bookingStatus: string, paymentStatus: string) {
+  if (isAwaitingPayment(bookingStatus, paymentStatus)) {
+    return "border-[#f0dfb9] bg-[#fff8e9] text-[#a4772b] dark:border-[#755b2b] dark:bg-[#493c20] dark:text-[#f2ce7d]";
+  }
+  return statusClass(paymentStatus);
+}
+
 function SelectField({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
   return <label className="relative block">
     <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[.06em] text-[#78918c] dark:text-[#a9c9c0]">{label}</span>
@@ -83,13 +100,13 @@ function PackageThumbnail({ booking }: { booking: CustomerBooking }) {
 function BookingActions({ booking, onCancel, onPay, isCancelling, isPaying }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; onPay?: (booking: CustomerBooking) => void; isCancelling: boolean; isPaying?: boolean }) {
   const canCancel = booking.bookingStatus === "pending";
   const canTrack = ["preparation", "in_progress"].includes(booking.bookingStatus);
-  const canPay = booking.bookingStatus === "completed" && ["unpaid", "failed"].includes(booking.paymentStatus);
+  const canPay = booking.bookingStatus === "completed" && ["unpaid", "pending", "failed"].includes(booking.paymentStatus);
 
   return <div className="flex flex-wrap items-center gap-1.5">
     <Link href={`/dashboard/bookings/${booking._id}`} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link>
     {canCancel && <button type="button" onClick={() => onCancel(booking)} disabled={isCancelling} className="rounded-lg border border-[#efc7c7] px-2.5 py-2 text-[9px] font-bold text-[#a44747] transition hover:bg-[#fff3f3] disabled:cursor-wait disabled:opacity-60 dark:border-[#754646] dark:text-[#f2a9a9]">{isCancelling ? "Cancelling..." : "Cancel booking"}</button>}
     {canTrack && <button type="button" disabled title="Event tracking will be available when the tracking flow is implemented." className="cursor-not-allowed rounded-lg bg-[#dcebe7] px-2.5 py-2 text-[9px] font-bold text-[#78918c] dark:bg-[#285951] dark:text-[#a9c9c0]">Track event</button>}
-    {canPay && <button type="button" onClick={() => { if (onPay) { onPay(booking); return; } void initializeCustomerPayment(booking._id).catch((requestError: unknown) => { window.alert(requestError instanceof Error ? requestError.message : "Unable to start payment."); }); }} disabled={isPaying} className="rounded-lg bg-[#145b59] px-2.5 py-2 text-[9px] font-bold text-white disabled:cursor-wait disabled:opacity-60">{isPaying ? "Starting..." : "Pay now"}</button>}
+    {canPay && <button type="button" onClick={() => onPay?.(booking)} disabled={isPaying} className="rounded-lg bg-[#145b59] px-2.5 py-2 text-[9px] font-bold text-white disabled:cursor-wait disabled:opacity-60">{isPaying ? "Starting..." : booking.paymentStatus === "pending" ? "Continue payment" : "Pay now"}</button>}
   </div>;
 }
 
@@ -103,7 +120,7 @@ function BookingRow({ booking, onCancel, onPay, isCancelling, isPaying }: { book
     <td className="px-3 py-3.5 text-[#56756e]">{booking.guestCount ?? "—"}<span className="ml-1 text-[9px] text-[#8aa39d]">guests</span></td>
     <td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">{formatMoney(booking.totalAmount)}</td>
     <td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></td>
-    <td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></td>
+    <td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${paymentBadgeClass(booking.bookingStatus, booking.paymentStatus)}`}>{paymentBadgeLabel(booking.bookingStatus, booking.paymentStatus)}</span></td>
     <td className="px-3 py-3.5"><BookingActions booking={booking} onCancel={onCancel} onPay={onPay} isCancelling={isCancelling} isPaying={isPaying} /></td>
   </tr>;
 }
@@ -111,7 +128,7 @@ function BookingRow({ booking, onCancel, onPay, isCancelling, isPaying }: { book
 function BookingCard({ booking, onCancel, onPay, isCancelling, isPaying }: { booking: CustomerBooking; onCancel: (booking: CustomerBooking) => void; onPay?: (booking: CustomerBooking) => void; isCancelling: boolean; isPaying?: boolean }) {
   const eventDate = formatEventDate(booking.eventDate);
 
-  return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><PackageThumbnail booking={booking} /><div className="min-w-0"><p className="truncate text-[11px] font-bold">{booking.packageName}</p><p className="mt-1 text-[9px] text-[#8aa39d]">#{booking.bookingNumber}</p></div></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></div><div className="mt-3 grid grid-cols-3 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Event</strong>{eventDate.date}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Guests</strong>{booking.guestCount ?? "—"}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(booking.totalAmount)}</span></div><p className="mt-3 text-[9px] text-[#718f89] dark:text-[#afd0c6]">Payment: <span className={`rounded-full border px-1.5 py-0.5 font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></p><div className="mt-3"><BookingActions booking={booking} onCancel={onCancel} onPay={onPay} isCancelling={isCancelling} isPaying={isPaying} /></div></article>;
+  return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><PackageThumbnail booking={booking} /><div className="min-w-0"><p className="truncate text-[11px] font-bold">{booking.packageName}</p><p className="mt-1 text-[9px] text-[#8aa39d]">#{booking.bookingNumber}</p></div></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></div><div className="mt-3 grid grid-cols-3 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Event</strong>{eventDate.date}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Guests</strong>{booking.guestCount ?? "—"}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(booking.totalAmount)}</span></div><p className="mt-3 text-[9px] text-[#718f89] dark:text-[#afd0c6]">Payment: <span className={`rounded-full border px-1.5 py-0.5 font-bold ${paymentBadgeClass(booking.bookingStatus, booking.paymentStatus)}`}>{paymentBadgeLabel(booking.bookingStatus, booking.paymentStatus)}</span></p><div className="mt-3"><BookingActions booking={booking} onCancel={onCancel} onPay={onPay} isCancelling={isCancelling} isPaying={isPaying} /></div></article>;
 }
 
 export default function CustomerBookings() {
@@ -133,6 +150,8 @@ export default function CustomerBookings() {
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [cancellingId, setCancellingId] = useState("");
+  const [payingId, setPayingId] = useState("");
+  const [cancelTarget, setCancelTarget] = useState<CustomerBooking | null>(null);
 
   const displayName = getDisplayName(account?.name || authUser?.name, account?.email || authUser?.email);
 
@@ -151,7 +170,9 @@ export default function CustomerBookings() {
       .catch((requestError: unknown) => {
         if (!active) return;
         setBookings([]);
-        setError(requestError instanceof Error ? requestError.message : "Unable to load your bookings.");
+        const message = getUserFacingError(requestError, "Unable to load your bookings.");
+        setError(message);
+        showError(message);
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -185,18 +206,49 @@ export default function CustomerBookings() {
     setPage(1);
   }
 
-  async function handleCancel(booking: CustomerBooking) {
-    if (!window.confirm(`Cancel booking #${booking.bookingNumber}?`)) return;
+  function requestCancel(booking: CustomerBooking) {
+    setCancelTarget(booking);
+  }
 
+  async function handleCancel() {
+    if (!cancelTarget) return;
+    const booking = cancelTarget;
     setCancellingId(booking._id);
     setError("");
     try {
       await cancelCustomerBooking(booking._id);
+      showSuccess(`Booking #${booking.bookingNumber} cancelled.`);
+      setCancelTarget(null);
       setReloadKey((value) => value + 1);
     } catch (requestError: unknown) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to cancel this booking.");
+      const message = getUserFacingError(requestError, "Unable to cancel this booking.");
+      setError(message);
+      showError(message);
     } finally {
       setCancellingId("");
+    }
+  }
+
+  async function handlePay(booking: CustomerBooking) {
+    if (payingId) return;
+
+    setPayingId(booking._id);
+    const loadingToast = showLoading("Preparing secure Stripe checkout...");
+    try {
+      const response = await initializeCustomerPayment(booking._id);
+      dismissToast(loadingToast);
+      if (!response.data?.checkoutUrl) {
+        throw new Error("Stripe checkout URL was not returned. Please try again.");
+      }
+      showInfo("Redirecting to secure Stripe checkout...");
+      window.location.assign(response.data.checkoutUrl);
+    } catch (requestError: unknown) {
+      dismissToast(loadingToast);
+      const message = getUserFacingError(requestError, "Unable to start payment.");
+      setError(message);
+      showError(message);
+    } finally {
+      setPayingId("");
     }
   }
 
@@ -237,9 +289,19 @@ export default function CustomerBookings() {
           {error && !isLoading && <div className="mt-4 rounded-2xl border border-dashed border-[#e4b8b8] bg-white px-6 py-16 text-center dark:bg-[#103b37]"><p className="text-sm font-bold text-[#a44747]">{error}</p>{error.toLowerCase().includes("signed in") ? <Link href="/login" className="mt-4 inline-flex rounded-full bg-[#145b59] px-4 py-2.5 text-xs font-semibold text-white">Sign in to continue</Link> : <button type="button" onClick={() => { setIsLoading(true); setReloadKey((value) => value + 1); }} className="mt-3 text-xs font-semibold text-[#0b766a]">Try again</button>}</div>}
           {isLoading && <div className="mt-4 rounded-2xl border border-[#dce8e3] bg-white px-6 py-16 text-center dark:border-[#285951] dark:bg-[#103b37]"><p className="text-sm font-semibold">Loading your reservations...</p></div>}
           {!isLoading && !error && bookings.length === 0 && <div className="mt-4 rounded-2xl border border-dashed border-[#b9ddd3] bg-white px-6 py-16 text-center dark:border-[#34736b] dark:bg-[#103f3b]"><CalendarDays size={22} className="mx-auto text-[#0b8a77]" /><p className="mt-3 text-sm font-bold">No reservations found.</p><p className="mt-1 text-[11px] text-[#78918c] dark:text-[#afd0c6]">Your booking requests will appear here once you submit one.</p>{(search || bookingStatus || paymentStatus || eventDate) && <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold text-[#0b766a]">Clear filters</button>}</div>}
-          {!isLoading && !error && bookings.length > 0 && <><div className="mt-4 overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><div className="hidden overflow-x-auto lg:block"><table className="w-full min-w-[1100px] text-left text-[10px]"><thead className="bg-[#f8fcfb] text-[8px] font-bold uppercase tracking-[.08em] text-[#8aa39d] dark:bg-[#16443f]"><tr><th className="px-3 py-3">Booking ID</th><th className="px-3 py-3">Package</th><th className="px-3 py-3">Event date</th><th className="px-3 py-3">Guests</th><th className="px-3 py-3">Total amount</th><th className="px-3 py-3">Booking status</th><th className="px-3 py-3">Payment status</th><th className="px-3 py-3">Actions</th></tr></thead><tbody>{bookings.map((booking) => <BookingRow key={booking._id} booking={booking} onCancel={handleCancel} isCancelling={cancellingId === booking._id} />)}</tbody></table></div><div className="space-y-3 p-3 lg:hidden">{bookings.map((booking) => <BookingCard key={booking._id} booking={booking} onCancel={handleCancel} isCancelling={cancellingId === booking._id} />)}</div></div><div className="mt-8 flex items-center justify-center gap-2"><button type="button" aria-label="Previous page" disabled={pagination.currentPage <= 1} onClick={() => { setIsLoading(true); setPage(pagination.currentPage - 1); }} className="grid size-8 place-items-center rounded-full border border-[#d8ebe5] text-[#78918c] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2b6159]"><ChevronRight className="rotate-180" size={14} /></button>{pageNumbers.map((pageNumber) => <button type="button" key={pageNumber} onClick={() => { setIsLoading(true); setPage(pageNumber); }} className={`grid size-8 place-items-center rounded-full text-[11px] font-bold ${pageNumber === pagination.currentPage ? "bg-[#0e766a] text-white" : "text-[#78918c] hover:bg-[#e7f7f1] dark:text-[#b4d6cb]"}`}>{pageNumber}</button>)}<button type="button" aria-label="Next page" disabled={pagination.currentPage >= pagination.totalPages} onClick={() => { setIsLoading(true); setPage(pagination.currentPage + 1); }} className="grid size-8 place-items-center rounded-full border border-[#d8ebe5] text-[#78918c] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2b6159]"><ChevronRight size={14} /></button></div></>}
+          {!isLoading && !error && bookings.length > 0 && <><div className="mt-4 overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><div className="hidden overflow-x-auto lg:block"><table className="w-full min-w-[1100px] text-left text-[10px]"><thead className="bg-[#f8fcfb] text-[8px] font-bold uppercase tracking-[.08em] text-[#8aa39d] dark:bg-[#16443f]"><tr><th className="px-3 py-3">Booking ID</th><th className="px-3 py-3">Package</th><th className="px-3 py-3">Event date</th><th className="px-3 py-3">Guests</th><th className="px-3 py-3">Total amount</th><th className="px-3 py-3">Booking status</th><th className="px-3 py-3">Payment status</th><th className="px-3 py-3">Actions</th></tr></thead><tbody>{bookings.map((booking) => <BookingRow key={booking._id} booking={booking} onCancel={requestCancel} onPay={handlePay} isCancelling={cancellingId === booking._id} isPaying={payingId === booking._id} />)}</tbody></table></div><div className="space-y-3 p-3 lg:hidden">{bookings.map((booking) => <BookingCard key={booking._id} booking={booking} onCancel={requestCancel} onPay={handlePay} isCancelling={cancellingId === booking._id} isPaying={payingId === booking._id} />)}</div></div><div className="mt-8 flex items-center justify-center gap-2"><button type="button" aria-label="Previous page" disabled={pagination.currentPage <= 1} onClick={() => { setIsLoading(true); setPage(pagination.currentPage - 1); }} className="grid size-8 place-items-center rounded-full border border-[#d8ebe5] text-[#78918c] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2b6159]"><ChevronRight className="rotate-180" size={14} /></button>{pageNumbers.map((pageNumber) => <button type="button" key={pageNumber} onClick={() => { setIsLoading(true); setPage(pageNumber); }} className={`grid size-8 place-items-center rounded-full text-[11px] font-bold ${pageNumber === pagination.currentPage ? "bg-[#0e766a] text-white" : "text-[#78918c] hover:bg-[#e7f7f1] dark:text-[#b4d6cb]"}`}>{pageNumber}</button>)}<button type="button" aria-label="Next page" disabled={pagination.currentPage >= pagination.totalPages} onClick={() => { setIsLoading(true); setPage(pagination.currentPage + 1); }} className="grid size-8 place-items-center rounded-full border border-[#d8ebe5] text-[#78918c] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#2b6159]"><ChevronRight size={14} /></button></div></>}
         </section>
       </div>
     </div>
+    <ConfirmationDialog
+      open={Boolean(cancelTarget)}
+      title="Cancel this booking?"
+      description={cancelTarget ? `Booking #${cancelTarget.bookingNumber} for ${cancelTarget.packageName} will be cancelled. This action cannot be undone.` : ""}
+      confirmLabel="Cancel booking"
+      cancelLabel="Keep booking"
+      isPending={Boolean(cancellingId)}
+      onCancel={() => setCancelTarget(null)}
+      onConfirm={handleCancel}
+    />
   </main>;
 }

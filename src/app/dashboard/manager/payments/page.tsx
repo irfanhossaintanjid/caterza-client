@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ManagerPayments from "@/components/dashboard/manager-payments";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Payments & Revenue | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ManagerPayments />;
+  return <DashboardAuthGuard role="manager"><ManagerPayments /></DashboardAuthGuard>;
 }

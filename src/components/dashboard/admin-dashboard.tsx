@@ -18,11 +18,24 @@ import {
 } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchAdminDashboard, type AdminDashboardData, type AdminStatusDistribution } from "@/lib/admin-dashboard-api";
 import { useRouter } from "next/navigation";
+import { getUserFacingError, showError } from "@/lib/notifications/toast";
 
 const statusColors: Record<AdminStatusDistribution["status"], string> = {
   pending: "#d98324",
@@ -57,7 +70,8 @@ function SidebarItem({ label, icon: Icon, active = false, href, onClick }: { lab
   const className = `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold transition ${active ? "bg-[#145b59] text-white" : "text-[#526d67] hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"}`;
   const content = <><Icon size={14} /><span>{label}</span>{!active && <ChevronRight className="ml-auto" size={13} />}</>;
 
-  if (href) return <Link href={href} onClick={onClick} className={className}>{content}</Link>;
+  const resolvedHref = href || (label === "Manage Transactions" ? "/dashboard/admin/transactions" : undefined);
+  if (resolvedHref) return <Link href={resolvedHref} onClick={onClick} className={className}>{content}</Link>;
   return <span aria-disabled="true" title="This admin module is not part of the overview yet" className={`${className} cursor-not-allowed opacity-80`}>{content}</span>;
 }
 
@@ -67,19 +81,11 @@ function StatCard({ icon: Icon, label, value, helper }: { icon: typeof LayoutDas
 
 function BookingDistribution({ distribution }: { distribution: AdminStatusDistribution[] }) {
   const total = distribution.reduce((sum, item) => sum + item.count, 0);
-  let currentAngle = 0;
-  const gradientStops = distribution.map((item) => {
-    const start = currentAngle;
-    currentAngle += total ? (item.count / total) * 360 : 0;
-    return `${statusColors[item.status]} ${start}deg ${currentAngle}deg`;
-  });
-
-  return <section className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]"><div><h2 className="text-sm font-bold">Booking Status Distribution</h2><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Share of all platform bookings</p></div><div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-center"><div className="relative grid size-32 shrink-0 place-items-center rounded-full" style={{ background: total ? `conic-gradient(${gradientStops.join(", ")})` : "#dce8e3" }}><div className="grid size-20 place-items-center rounded-full bg-white text-center dark:bg-[#16443f]"><strong className="text-lg">{total.toLocaleString()}</strong><span className="text-[8px] text-[#78918c] dark:text-[#afd0c6]">Bookings</span></div></div><div className="w-full space-y-2 text-[9px]">{distribution.map((item) => <div key={item.status} className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: statusColors[item.status] }} /><span className="flex-1">{statusLabel(item.status)}</span><strong>{item.count} ({total ? Math.round((item.count / total) * 100) : 0}%)</strong></div>)}</div></div></section>;
+  return <section className="min-w-0 rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]"><div><h2 className="text-sm font-bold">Booking Status Distribution</h2><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Share of all platform bookings</p></div><div className="mt-4 grid items-center gap-3 sm:grid-cols-[minmax(120px,.8fr)_1fr]"><div className="relative h-40 min-w-0" role="img" aria-label="Interactive pie chart of booking statuses"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={distribution} dataKey="count" nameKey="status" innerRadius="57%" outerRadius="82%" paddingAngle={2} stroke="none">{distribution.map((item) => <Cell key={item.status} fill={statusColors[item.status]} />)}</Pie><Tooltip formatter={(value) => [`${Number(value ?? 0).toLocaleString()} bookings`, "Bookings"]} contentStyle={{ borderRadius: 10, borderColor: "#dce8e3", fontSize: 11 }} /></PieChart></ResponsiveContainer><div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><strong className="text-lg">{total.toLocaleString()}</strong><span className="text-[8px] text-[#78918c] dark:text-[#afd0c6]">Bookings</span></div></div><div className="space-y-2 text-[9px]">{distribution.map((item) => <div key={item.status} className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: statusColors[item.status] }} /><span className="flex-1">{statusLabel(item.status)}</span><strong>{item.count} ({total ? Math.round((item.count / total) * 100) : 0}%)</strong></div>)}</div></div></section>;
 }
 
 function MonthlyRevenue({ months }: { months: AdminDashboardData["monthlyRevenue"] }) {
-  const maxAmount = Math.max(...months.map((month) => month.amount), 1);
-  return <section className="rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold">Monthly Revenue</h2><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Verified platform settlements</p></div><span className="rounded-md bg-[#e8f7f1] px-2 py-1 text-[8px] font-bold text-[#267267] dark:bg-[#1d665c] dark:text-[#9de5cc]">BDT</span></div><div className="mt-5 flex h-40 items-end gap-2 border-b border-[#edf3f1] pb-5 dark:border-[#285951]">{months.map((month) => <div key={month.key} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-[8px] text-[#78918c] dark:text-[#afd0c6]">{month.amount ? `${Math.round(month.amount / 1000)}k` : "0"}</span><div className="w-full max-w-8 rounded-t-md bg-[#62c6a5] transition-all dark:bg-[#62c6a5]" style={{ height: `${month.amount ? Math.max((month.amount / maxAmount) * 100, 8) : 4}%` }} /><span className="text-[8px] text-[#78918c] dark:text-[#afd0c6]">{month.month}</span></div>)}</div></section>;
+  return <section className="min-w-0 rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold">Monthly Revenue</h2><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Verified platform settlements</p></div><span className="rounded-md bg-[#e8f7f1] px-2 py-1 text-[8px] font-bold text-[#267267] dark:bg-[#1d665c] dark:text-[#9de5cc]">BDT</span></div><div className="mt-4 h-40 min-w-0" role="img" aria-label="Interactive monthly revenue bar chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={months} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}><CartesianGrid vertical={false} stroke="#dce8e3" strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fill: "#78918c", fontSize: 9 }} axisLine={false} tickLine={false} /><YAxis hide /><Tooltip formatter={(value) => [formatMoney(Number(value ?? 0)), "Revenue"]} contentStyle={{ borderRadius: 10, borderColor: "#dce8e3", fontSize: 11 }} /><Bar dataKey="amount" fill="#62c6a5" radius={[4, 4, 0, 0]} activeBar={{ fill: "#145b59" }} /></BarChart></ResponsiveContainer></div></section>;
 }
 
 function PopularPackages({ packages }: { packages: AdminDashboardData["popularPackages"] }) {
@@ -107,7 +113,9 @@ export default function AdminDashboard() {
     try {
       setData(await fetchAdminDashboard());
     } catch (requestError: unknown) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to load the admin dashboard.");
+      const message = getUserFacingError(requestError, "Unable to load the admin dashboard.");
+      setError(message);
+      showError(message);
     } finally {
       setIsLoading(false);
     }
@@ -118,7 +126,11 @@ export default function AdminDashboard() {
     fetchAdminDashboard().then((dashboard) => {
       if (active) setData(dashboard);
     }).catch((requestError: unknown) => {
-      if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load the admin dashboard.");
+      if (active) {
+        const message = getUserFacingError(requestError, "Unable to load the admin dashboard.");
+        setError(message);
+        showError(message);
+      }
     }).finally(() => {
       if (active) setIsLoading(false);
     });

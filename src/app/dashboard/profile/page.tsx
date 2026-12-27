@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CustomerProfile from "@/components/dashboard/customer-profile";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "My Profile | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <CustomerProfile />;
+  return <DashboardAuthGuard role="customer"><CustomerProfile /></DashboardAuthGuard>;
 }

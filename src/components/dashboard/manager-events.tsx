@@ -24,6 +24,7 @@ import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/da
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchManagerEvents, updateManagerBookingStatus, type ManagerBooking, type ManagerEventQuery, type ManagerEventStats } from "@/lib/manager-dashboard-api";
 import { useRouter } from "next/navigation";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 type EventTransition = "preparation" | "in_progress" | "completed";
 
@@ -140,6 +141,7 @@ export default function ManagerEvents() {
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<ManagerBooking | null>(null);
+  const [pendingTransition, setPendingTransition] = useState<{ event: ManagerBooking; nextStatus: EventTransition } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -152,7 +154,11 @@ export default function ManagerEvents() {
         setStats(response.stats);
         setPagination(response.pagination);
       }).catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load manager events.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load manager events.");
+          setError(message);
+          showError(message);
+        }
       }).finally(() => {
         if (active) setIsLoading(false);
       });
@@ -181,15 +187,24 @@ export default function ManagerEvents() {
   }
 
   async function handleTransition(event: ManagerBooking, nextStatus: EventTransition) {
-    if (!window.confirm(`Are you sure you want to change booking #${event.bookingNumber} to ${statusLabel(nextStatus)}?`)) return;
+    setPendingTransition({ event, nextStatus });
+  }
+
+  async function confirmTransition() {
+    if (!pendingTransition) return;
+    const { event, nextStatus } = pendingTransition;
+    setPendingTransition(null);
     setUpdating(`${event._id}:${nextStatus}`);
     setError("");
     try {
       await updateManagerBookingStatus(event._id, nextStatus);
       setSelectedEvent((current) => current?._id === event._id ? { ...current, bookingStatus: nextStatus } : current);
       setRefreshKey((current) => current + 1);
+      showSuccess(nextStatus === "preparation" ? "Preparation started successfully." : nextStatus === "in_progress" ? "Event status updated to In Progress." : "Event marked as Completed.");
     } catch (requestError: unknown) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to update this event.");
+      const message = getUserFacingError(requestError, "Unable to update this event.");
+      setError(message);
+      showError(message);
     } finally {
       setUpdating("");
     }
@@ -217,6 +232,7 @@ export default function ManagerEvents() {
         </section>
       </div>
     </div>
+    {pendingTransition && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#062f2b]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="event-transition-confirm-title"><div className="w-full max-w-sm rounded-xl border border-[#dce8e3] bg-white p-5 shadow-2xl dark:border-[#285951] dark:bg-[#103b37]"><h2 id="event-transition-confirm-title" className="text-base font-bold">Change event status?</h2><p className="mt-2 text-[10px] leading-5 text-[#78918c] dark:text-[#afd0c6]">Change booking #{pendingTransition.event.bookingNumber} to {statusLabel(pendingTransition.nextStatus)}?</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setPendingTransition(null)} className="rounded-lg border border-[#c6ddd5] px-4 py-2.5 text-[10px] font-bold text-[#526d67] dark:border-[#31544b] dark:text-[#b8d0c7]">Cancel</button><button type="button" onClick={() => void confirmTransition()} disabled={Boolean(updating)} className="rounded-lg bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white disabled:opacity-50">Confirm change</button></div></div></div>}
     {selectedEvent && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#062f2b]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="event-details-title"><div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#dce8e3] bg-white p-5 shadow-2xl dark:border-[#285951] dark:bg-[#103b37]"><div className="flex items-start justify-between gap-4"><div><p className="text-[9px] font-bold uppercase tracking-[.12em] text-[#0d766a] dark:text-[#62c6a5]">Event #{selectedEvent.bookingNumber}</p><h2 id="event-details-title" className="mt-1 text-lg font-bold">Event details</h2></div><button type="button" onClick={() => setSelectedEvent(null)} aria-label="Close event details" className="rounded-lg p-1.5 text-[#78918c] hover:bg-[#eaf8f3] dark:hover:bg-[#164c46]"><X size={17} /></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Customer</p><p className="mt-1 text-[11px] font-bold">{selectedEvent.customer.name}</p><p className="mt-1 text-[9px] text-[#78918c]">{selectedEvent.customer.email || "Email not available"}</p></div><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Status</p><span className={`mt-1 inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(selectedEvent.bookingStatus)}`}>{statusLabel(selectedEvent.bookingStatus)}</span></div><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Package</p><p className="mt-1 text-[11px] font-bold">{selectedEvent.packageName}</p><p className="mt-1 text-[9px] text-[#78918c]">{selectedEvent.category}</p></div><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Event date</p><p className="mt-1 text-[11px] font-bold">{formatDate(selectedEvent.eventDate)}</p><p className="mt-1 text-[9px] text-[#78918c]">{selectedEvent.guestCount ?? "—"} guests</p></div></div><div className="mt-3 rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Location</p><p className="mt-1 text-[10px]">{selectedEvent.eventLocation}</p><p className="mt-3 text-[8px] font-bold uppercase text-[#78918c]">Total amount</p><p className="mt-1 text-lg font-bold text-[#0d766a] dark:text-[#62c6a5]">{formatMoney(selectedEvent.totalAmount)}</p></div><div className="mt-4"><EventProgress status={selectedEvent.bookingStatus} /></div><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setSelectedEvent(null)} className="rounded-lg border border-[#c6ddd5] px-4 py-2.5 text-[10px] font-bold text-[#526d67] dark:border-[#31544b] dark:text-[#b8d0c7]">Close</button>{nextTransition(selectedEvent.bookingStatus) && <button type="button" onClick={() => void handleTransition(selectedEvent, nextTransition(selectedEvent.bookingStatus) as EventTransition)} className="rounded-lg bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white">{transitionLabel(selectedEvent.bookingStatus)}</button>}</div></div></div>}
   </main>;
 }

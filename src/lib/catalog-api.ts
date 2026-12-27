@@ -3,6 +3,32 @@ export type CatalogMenuItem = {
   name: string;
   description?: string;
   category?: string;
+  image?: string;
+};
+
+export type PublicPackageManager = {
+  id: string | null;
+  name: string;
+  businessName: string;
+  businessCategory: string;
+  businessDescription: string;
+  businessAddress: string;
+  businessImage: string | null;
+  image: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+};
+
+export type PublicPackageReview = {
+  _id: string;
+  packageId: string | null;
+  packageName: string;
+  packageImage: string;
+  packageCategory: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string | null;
 };
 
 export type CatalogPackage = {
@@ -11,10 +37,17 @@ export type CatalogPackage = {
   category: string;
   name: string;
   description: string;
+  additionalInfo?: string;
   image: string;
   pricePerPerson: number;
   minGuests: number | null;
   menuItems: CatalogMenuItem[];
+  manager?: PublicPackageManager | null;
+  reviews?: PublicPackageReview[];
+  reviewSummary?: {
+    count: number;
+    averageRating: number;
+  };
 };
 
 export type CatalogCategory = {
@@ -103,4 +136,13 @@ export async function fetchPackageById(id: string) {
 
   if (!payload.data) throw new Error("Package not found.");
   return payload.data;
+}
+
+export async function fetchFeaturedReviews(limit = 6) {
+  try {
+    const payload = await getJson<{ data?: PublicPackageReview[] }>(`/api/reviews/featured?limit=${encodeURIComponent(String(limit))}`);
+    return payload.data ?? [];
+  } catch {
+    return [];
+  }
 }

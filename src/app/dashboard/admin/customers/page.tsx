@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AdminCustomers from "@/components/dashboard/admin-customers";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Manage Customers | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <AdminCustomers />;
+  return <DashboardAuthGuard role="admin"><AdminCustomers /></DashboardAuthGuard>;
 }

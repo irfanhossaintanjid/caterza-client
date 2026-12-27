@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type ManagerDashboardBooking = {
   _id: string;
@@ -177,7 +177,7 @@ export type ManagerDashboardData = {
 };
 
 export async function fetchManagerDashboard() {
-  const response = await fetch(`${API_BASE_URL}/api/manager/dashboard`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/manager/dashboard`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -217,7 +217,7 @@ function createPaymentQueryString(query: ManagerPaymentsQuery) {
 }
 
 export async function fetchManagerBookings(query: ManagerBookingQuery = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/manager/bookings${createQueryString(query)}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/manager/bookings${createQueryString(query)}`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -235,7 +235,7 @@ export async function fetchManagerBookings(query: ManagerBookingQuery = {}) {
 }
 
 export async function fetchManagerEvents(query: ManagerEventQuery = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/manager/events${createQueryString(query)}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/manager/events${createQueryString(query)}`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -253,7 +253,7 @@ export async function fetchManagerEvents(query: ManagerEventQuery = {}) {
 }
 
 export async function fetchManagerPayments(query: ManagerPaymentsQuery = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/manager/payments${createPaymentQueryString(query)}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/manager/payments${createPaymentQueryString(query)}`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -271,7 +271,7 @@ export async function fetchManagerPayments(query: ManagerPaymentsQuery = {}) {
 }
 
 export async function fetchManagerProfile() {
-  const response = await fetch(`${API_BASE_URL}/api/manager/profile`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/manager/profile`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -286,7 +286,7 @@ export async function fetchManagerProfile() {
 }
 
 export async function updateManagerProfile(input: ManagerBusinessProfileInput) {
-  const response = await fetch(`${API_BASE_URL}/api/manager/profile`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/manager/profile`, {
     method: "PATCH",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -305,7 +305,7 @@ export async function updateManagerProfile(input: ManagerBusinessProfileInput) {
 export async function uploadManagerProfileImage(file: File) {
   const formData = new FormData();
   formData.append("image", file);
-  const response = await fetch(`${API_BASE_URL}/api/uploads/manager-profile-image`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/uploads/manager-profile-image`, {
     method: "POST",
     body: formData,
     credentials: "include",
@@ -321,7 +321,7 @@ export async function uploadManagerProfileImage(file: File) {
 }
 
 export async function updateManagerBookingStatus(bookingId: string, bookingStatus: string) {
-  const response = await fetch(`${API_BASE_URL}/api/manager/bookings/${encodeURIComponent(bookingId)}/status`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/manager/bookings/${encodeURIComponent(bookingId)}/status`, {
     method: "PATCH",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

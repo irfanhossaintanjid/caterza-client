@@ -8,6 +8,7 @@ import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchCustomerPayments, type CustomerPayment, type CustomerPaymentsPagination, type CustomerPaymentStats, type CustomerPaymentsResponse } from "@/lib/customer-payments-api";
+import { getUserFacingError, showError } from "@/lib/notifications/toast";
 
 const pageSize = 8;
 
@@ -98,7 +99,9 @@ export default function CustomerPayments() {
       .catch((requestError: unknown) => {
         if (!active) return;
         setPayments([]);
-        setError(requestError instanceof Error ? requestError.message : "Unable to load your payment history.");
+        const message = getUserFacingError(requestError, "Unable to load your payment history.");
+        setError(message);
+        showError(message);
       })
       .finally(() => {
         if (active) setIsLoading(false);

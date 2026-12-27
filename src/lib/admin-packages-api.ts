@@ -1,10 +1,23 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type AdminPackageMenuItem = {
   id?: string;
   name: string;
   description: string;
   category: string;
+  image?: string;
+};
+
+export type AdminPackageInput = {
+  name: string;
+  description: string;
+  additionalInfo?: string;
+  image: string;
+  categoryId: string;
+  pricePerPerson: number;
+  minGuests: number;
+  menuItems: Array<{ name: string; description: string; category: string; image?: string }>;
+  isActive: boolean;
 };
 
 export type AdminPackage = {
@@ -57,7 +70,7 @@ export type AdminPackagesResponse = {
 };
 
 async function request<T>(path: string, init?: RequestInit) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: "include",
     cache: "no-store",
@@ -97,5 +110,18 @@ export async function updateAdminPackageVisibility(id: string, isActive: boolean
   return request<{ message: string }>(`/api/admin/packages/${encodeURIComponent(id)}/visibility`, {
     method: "PATCH",
     body: JSON.stringify({ isActive }),
+  });
+}
+
+export async function updateAdminPackage(id: string, input: AdminPackageInput) {
+  return request<{ message: string; data?: AdminPackage }>(`/api/admin/packages/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteAdminPackage(id: string) {
+  return request<{ message: string }>(`/api/admin/packages/${encodeURIComponent(id)}`, {
+    method: "DELETE",
   });
 }

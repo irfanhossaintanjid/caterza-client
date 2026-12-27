@@ -22,6 +22,7 @@ import { useEffect, useState } from "react";
 import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
+import { getUserFacingError, showError } from "@/lib/notifications/toast";
 import { fetchManagerPayments, type ManagerBooking, type ManagerPayment, type ManagerPaymentStats, type ManagerPaymentsQuery } from "@/lib/manager-dashboard-api";
 import { useRouter } from "next/navigation";
 
@@ -95,7 +96,11 @@ export default function ManagerPayments() {
         setStats(response.stats);
         setPagination(response.pagination);
       }).catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load manager payments.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load manager payments.");
+          setError(message);
+          showError(message);
+        }
       }).finally(() => {
         if (active) setIsLoading(false);
       });

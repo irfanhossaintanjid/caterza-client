@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CustomerBookings from "@/components/dashboard/customer-bookings";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "My Bookings | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <CustomerBookings />;
+  return <DashboardAuthGuard role="customer"><CustomerBookings /></DashboardAuthGuard>;
 }

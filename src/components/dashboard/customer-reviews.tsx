@@ -8,6 +8,7 @@ import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { createCustomerReview, fetchCustomerReviews, type CustomerReviewsResponse } from "@/lib/customer-reviews-api";
+import { getUserFacingError, showError, showSuccess, showWarning } from "@/lib/notifications/toast";
 
 function formatDate(value: string | null) {
   if (!value) return "Not specified";
@@ -48,7 +49,13 @@ export default function CustomerReviews() {
     let active = true;
     fetchCustomerReviews()
       .then((response) => { if (active) setData(response); })
-      .catch((requestError: unknown) => { if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load reviews."); })
+      .catch((requestError: unknown) => {
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load reviews.");
+          setError(message);
+          showError(message);
+        }
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -57,7 +64,9 @@ export default function CustomerReviews() {
     const selectedRating = rating[bookingId] || 0;
     const selectedComment = comment[bookingId]?.trim() || "";
     if (!selectedRating || selectedComment.length < 5) {
-      setError("Choose a rating and write at least 5 characters before submitting.");
+      const message = "Choose a rating and write at least 5 characters before submitting.";
+      setError(message);
+      showWarning(message);
       return;
     }
     setSubmittingId(bookingId);
@@ -66,9 +75,12 @@ export default function CustomerReviews() {
     try {
       await createCustomerReview({ bookingId, rating: selectedRating, comment: selectedComment });
       setNotice("Your review was submitted successfully.");
+      showSuccess("Review submitted successfully.");
       await loadReviews();
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to submit your review.");
+      const message = getUserFacingError(submitError, "Unable to submit your review.");
+      setError(message);
+      showError(message);
     } finally {
       setSubmittingId("");
     }

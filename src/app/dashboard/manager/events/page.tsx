@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ManagerEvents from "@/components/dashboard/manager-events";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Events | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ManagerEvents />;
+  return <DashboardAuthGuard role="manager"><ManagerEvents /></DashboardAuthGuard>;
 }

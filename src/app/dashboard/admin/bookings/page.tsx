@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AdminBookings from "@/components/dashboard/admin-bookings";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Manage Bookings | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <AdminBookings />;
+  return <DashboardAuthGuard role="admin"><AdminBookings /></DashboardAuthGuard>;
 }

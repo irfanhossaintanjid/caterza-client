@@ -22,10 +22,20 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+} from "recharts";
 import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { fetchManagerDashboard, type ManagerDashboardBooking, type ManagerDashboardData } from "@/lib/manager-dashboard-api";
 import { useAuthSession } from "@/lib/auth-session";
+import { getUserFacingError, showError } from "@/lib/notifications/toast";
 
 function formatMoney(amount: number) {
   return `৳${amount.toLocaleString("en-BD", { maximumFractionDigits: 0 })}`;
@@ -97,6 +107,52 @@ function UpcomingEvent({ booking }: { booking: ManagerDashboardBooking }) {
   </article>;
 }
 
+function ManagerCharts({ stats, revenue }: Pick<ManagerDashboardData, "stats" | "revenue">) {
+  const activity = [
+    { label: "Packages", value: stats.totalPackages },
+    { label: "Requests", value: stats.totalBookingRequests },
+    { label: "Confirmed", value: stats.confirmedBookings },
+    { label: "Completed", value: stats.completedEvents },
+  ];
+  const payments = [
+    { label: "Received", value: revenue.totalRevenueReceived, color: "#62c6a5" },
+    { label: "Awaiting", value: revenue.pendingCustomerPayments, color: "#e3a93c" },
+  ];
+
+  return <div className="mt-6 grid min-w-0 gap-4 xl:grid-cols-2">
+    <section className="min-w-0 rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]">
+      <h2 className="text-sm font-bold">Business Overview</h2>
+      <p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Current manager account totals</p>
+      <div className="mt-3 h-52 min-w-0" role="img" aria-label="Interactive chart comparing package and booking totals">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={activity} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="#dce8e3" strokeDasharray="3 3" />
+            <XAxis dataKey="label" tick={{ fill: "#78918c", fontSize: 9 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ borderRadius: 10, borderColor: "#dce8e3", fontSize: 11 }} />
+            <Bar dataKey="value" name="Total" fill="#62c6a5" radius={[4, 4, 0, 0]} activeBar={{ fill: "#145b59" }} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+    <section className="min-w-0 rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#16443f]">
+      <h2 className="text-sm font-bold">Payments Snapshot</h2>
+      <p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Verified revenue and customer payments awaiting settlement</p>
+      <div className="mt-3 h-52 min-w-0" role="img" aria-label="Interactive chart comparing received and pending payments">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={payments} margin={{ top: 8, right: 4, left: 4, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="#dce8e3" strokeDasharray="3 3" />
+            <XAxis dataKey="label" tick={{ fill: "#78918c", fontSize: 9 }} axisLine={false} tickLine={false} />
+            <Tooltip formatter={(value) => [formatMoney(Number(value ?? 0)), "Amount"]} contentStyle={{ borderRadius: 10, borderColor: "#dce8e3", fontSize: 11 }} />
+            <Bar dataKey="value" name="Amount" radius={[4, 4, 0, 0]} activeBar={{ fill: "#145b59" }}>
+              {payments.map((item) => <Cell key={item.label} fill={item.color} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  </div>;
+}
+
 export default function ManagerDashboard() {
   const router = useRouter();
   const [dark, setDark] = useState(false);
@@ -115,7 +171,9 @@ export default function ManagerDashboard() {
     try {
       setData(await fetchManagerDashboard());
     } catch (requestError: unknown) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to load the manager dashboard.");
+      const message = getUserFacingError(requestError, "Unable to load the manager dashboard.");
+      setError(message);
+      showError(message);
     } finally {
       setIsLoading(false);
     }
@@ -129,7 +187,11 @@ export default function ManagerDashboard() {
         if (active) setData(dashboard);
       })
       .catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load the manager dashboard.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load the manager dashboard.");
+          setError(message);
+          showError(message);
+        }
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -176,7 +238,7 @@ export default function ManagerDashboard() {
       <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between px-2"><div><BrandLogo dark={dark} priority /><p className="ml-10 mt-0.5 text-[9px] font-bold uppercase tracking-[.14em] text-[#0d766a] dark:text-[#62c6a5]">Manager portal</p></div><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close manager menu" className="rounded-lg p-1.5 text-[#6f9189] lg:hidden"><X size={18} /></button></div>
         <nav className="mt-8 space-y-1" aria-label="Manager dashboard navigation">
-          <SidebarLink href="#overview" label="Dashboard" icon={LayoutDashboard} active onClick={() => setMobileOpen(false)} />
+          <SidebarLink href="/dashboard/manager" label="Dashboard" icon={LayoutDashboard} active onClick={() => setMobileOpen(false)} />
           <SidebarLink href="/dashboard/manager/packages" label="My Packages" icon={PackageCheck} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="/dashboard/manager/booking-requests" label="Booking Requests" icon={ClipboardList} onClick={() => setMobileOpen(false)} />
           <SidebarLink href="/dashboard/manager/events" label="Events" icon={CalendarDays} onClick={() => setMobileOpen(false)} />
@@ -196,6 +258,8 @@ export default function ManagerDashboard() {
           {error && !isLoading && <div className="rounded-2xl border border-dashed border-[#e4b8b8] bg-white px-6 py-16 text-center dark:border-[#754646] dark:bg-[#103b37]"><p className="text-sm font-bold text-[#a44747]">{error}</p><div className="mt-4 flex justify-center gap-2"><button type="button" onClick={() => void loadDashboard()} className="rounded-lg bg-[#145b59] px-4 py-2 text-xs font-semibold text-white">Try again</button><Link href="/login" className="rounded-lg border border-[#c6ddd5] px-4 py-2 text-xs font-semibold text-[#145b59] dark:border-[#31544b] dark:text-[#a9ead5]">Sign in</Link></div></div>}
           {!isLoading && !error && data && <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{statCards.map(([Icon, label, value, helper, id]) => <StatCard key={label} icon={Icon} label={label} value={value} helper={helper} id={id} />)}</div>
+
+            <ManagerCharts stats={data.stats} revenue={data.revenue} />
 
             <section id="payments" className="mt-6 rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#103b37]"><div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center"><div><h2 className="text-sm font-bold">Payment &amp; Revenue Overview</h2><p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">Revenue is calculated from verified customer payments.</p></div><span className="text-[9px] text-[#78918c] dark:text-[#afd0c6]">Manager-owned bookings only</span></div><div className="mt-4 grid gap-3 md:grid-cols-3"><div className="rounded-lg bg-[#f7fbfa] p-3 dark:bg-[#16443f]"><p className="text-[9px] text-[#78918c] dark:text-[#afd0c6]">Total revenue received</p><p className="mt-1 text-lg font-bold">{formatMoney(data.revenue.totalRevenueReceived)}</p><span className="mt-1 inline-flex rounded-full bg-[#e9faf3] px-2 py-1 text-[8px] font-bold text-[#267267] dark:bg-[#1b574f] dark:text-[#9de5cc]">Settled</span></div><div className="rounded-lg bg-[#f7fbfa] p-3 dark:bg-[#16443f]"><p className="text-[9px] text-[#78918c] dark:text-[#afd0c6]">Successful transactions</p><p className="mt-1 text-lg font-bold">{data.revenue.successfulTransactions}</p><span className="mt-1 inline-flex rounded-full bg-[#e9faf3] px-2 py-1 text-[8px] font-bold text-[#267267] dark:bg-[#1b574f] dark:text-[#9de5cc]">Verified</span></div><div className="rounded-lg border border-[#f0dfb9] bg-[#fffaf0] p-3 dark:border-[#755b2b] dark:bg-[#493c20]"><p className="text-[9px] text-[#8f774d] dark:text-[#f2ce7d]">Pending customer payments</p><p className="mt-1 text-lg font-bold text-[#8c6825] dark:text-[#f2ce7d]">{formatMoney(data.revenue.pendingCustomerPayments)}</p><span className="mt-1 inline-flex rounded-full bg-[#fff1cb] px-2 py-1 text-[8px] font-bold text-[#a4772b] dark:bg-[#604c22] dark:text-[#f2ce7d]">{data.revenue.pendingCustomerPaymentCount} awaiting payment</span></div></div></section>
 

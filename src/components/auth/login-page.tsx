@@ -2,10 +2,12 @@
 
 import { CheckCircle2, ChevronRight, Mail, Moon, ShieldCheck, Sun } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/shared/brand-logo";
 import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { useAuthSession } from "@/lib/auth-session";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 const heroImage = "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1200&q=85";
 
@@ -16,6 +18,8 @@ const benefits = [
 
 export default function LoginPage() {
   const router = useRouter();
+  const { user, isLoading: isSessionLoading } = useAuthSession();
+  const handledGoogleCallback = useRef(false);
   const [dark, setDark] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
@@ -23,9 +27,41 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (handledGoogleCallback.current) return;
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("error") === "google") {
+      handledGoogleCallback.current = true;
+      const message = "Google sign-in was cancelled or failed. Please try again.";
+      showError(message);
+      return;
+    }
+
+    if (params.get("googleSuccess") !== "1" || isSessionLoading) return;
+
+    handledGoogleCallback.current = true;
+    if (user) {
+      showSuccess("Signed in with Google successfully.");
+      router.replace(getCallbackPath());
+      return;
+    }
+
+    showError("Google sign-in could not be completed. Please try again.");
+    router.replace(`/login?callbackUrl=${encodeURIComponent(getCallbackPath())}`);
+  }, [isSessionLoading, router, user]);
+
   function getCallbackPath() {
     const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl");
     return callbackUrl && callbackUrl.startsWith("/") ? callbackUrl : "/";
+  }
+
+  function getGoogleCallbackUrl() {
+    const callback = new URL("/login", window.location.origin);
+    callback.searchParams.set("googleSuccess", "1");
+    const callbackPath = getCallbackPath();
+    if (callbackPath !== "/") callback.searchParams.set("callbackUrl", callbackPath);
+    return callback.toString();
   }
 
   async function handleGoogleSignIn() {
@@ -40,7 +76,7 @@ export default function LoginPage() {
         credentials: "include",
         body: JSON.stringify({
           provider: "google",
-          callbackURL: `${window.location.origin}${getCallbackPath()}`,
+          callbackURL: getGoogleCallbackUrl(),
           errorCallbackURL: `${window.location.origin}/login?error=google`,
           disableRedirect: true,
         }),
@@ -57,7 +93,9 @@ export default function LoginPage() {
 
       window.location.assign(payload.url);
     } catch (googleError) {
-      setError(googleError instanceof Error ? googleError.message : "Google sign-in failed. Please try again.");
+      const message = getUserFacingError(googleError, "Google sign-in failed. Please try again.");
+      setError(message);
+      showError(message);
       setIsGoogleSubmitting(false);
     }
   }
@@ -86,10 +124,14 @@ export default function LoginPage() {
         throw new Error(await readApiError(response, "Unable to sign in. Check your email and password."));
       }
 
-      setNotice("Signed in successfully. Redirecting...");
+      const message = "Signed in successfully. Redirecting...";
+      setNotice(message);
+      showSuccess("Signed in successfully.");
       router.push(getCallbackPath());
     } catch (loginError) {
-      setError(loginError instanceof Error ? loginError.message : "Unable to sign in. Check your email and password.");
+      const message = getUserFacingError(loginError, "Unable to sign in. Check your email and password.");
+      setError(message);
+      showError(message);
     } finally {
       setIsSubmitting(false);
     }

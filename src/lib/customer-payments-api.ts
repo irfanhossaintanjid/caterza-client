@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type CustomerPayment = {
   _id: string;
@@ -58,7 +58,7 @@ function createQueryString(query: CustomerPaymentsQuery) {
 }
 
 export async function fetchCustomerPayments(query: CustomerPaymentsQuery = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/payments${createQueryString(query)}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/payments${createQueryString(query)}`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -75,8 +75,37 @@ export async function fetchCustomerPayments(query: CustomerPaymentsQuery = {}) {
   return payload as CustomerPaymentsResponse;
 }
 
-export async function initializeCustomerPayment(bookingId: string) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/payments/initialize`, {
+export type InitializePaymentResponse = {
+  success: boolean;
+  reused?: boolean;
+  message?: string;
+  data: {
+    checkoutUrl: string;
+    sessionId: string;
+    transactionId: string;
+    amount: number;
+    currency: string;
+  };
+};
+
+export type VerifyPaymentResponse = {
+  success: boolean;
+  verified: boolean;
+  status: "paid" | "pending" | "failed" | "refunded";
+  message: string;
+  data?: {
+    transactionId: string | null;
+    bookingId: string;
+    bookingNumber: string;
+    amount: number;
+    currency: string;
+    status: string;
+    paidAt: string | null;
+  };
+};
+
+export async function initializeCustomerPayment(bookingId: string): Promise<InitializePaymentResponse> {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/payments/initialize`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -87,5 +116,24 @@ export async function initializeCustomerPayment(bookingId: string) {
     throw new Error(await readApiError(response, "Unable to initialize payment."));
   }
 
-  return response.json();
+  return response.json() as Promise<InitializePaymentResponse>;
+}
+
+export async function verifyCustomerPayment(input: {
+  sessionId: string;
+  bookingId?: string;
+  cancelled?: boolean;
+}): Promise<VerifyPaymentResponse> {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/payments/verify`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Unable to verify payment status."));
+  }
+
+  return response.json() as Promise<VerifyPaymentResponse>;
 }

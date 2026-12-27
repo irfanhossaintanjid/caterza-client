@@ -26,6 +26,7 @@ import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchAdminBooking, fetchAdminBookings, markAdminBookingReportReviewed, type AdminBooking, type AdminBookingsResponse } from "@/lib/admin-bookings-api";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 function formatMoney(value: number) {
   return `৳${value.toLocaleString("en-BD", { maximumFractionDigits: 0 })}`;
@@ -74,7 +75,8 @@ function PackageImage({ booking }: { booking: AdminBooking }) {
 function SidebarItem({ label, icon: Icon, active = false, href, onClick }: { label: string; icon: typeof LayoutDashboard; active?: boolean; href?: string; onClick: () => void }) {
   const className = `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold transition ${active ? "bg-[#145b59] text-white" : "text-[#526d67] hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"}`;
   const content = <><Icon size={14} /><span>{label}</span>{!active && <ChevronRight className="ml-auto" size={13} />}</>;
-  if (href) return <Link href={href} onClick={onClick} className={className}>{content}</Link>;
+  const resolvedHref = href || (label === "Manage Transactions" ? "/dashboard/admin/transactions" : undefined);
+  if (resolvedHref) return <Link href={resolvedHref} onClick={onClick} className={className}>{content}</Link>;
   return <span aria-disabled="true" title="This admin module is not available yet" className={`${className} cursor-not-allowed opacity-80`}>{content}</span>;
 }
 
@@ -115,7 +117,11 @@ export default function AdminBookings() {
       fetchAdminBookings({ page, limit: 6, bookingNumber, customerSearch, manager, bookingStatus, paymentStatus, eventDate }).then((result) => {
         if (active) setResponse(result);
       }).catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load platform bookings.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load platform bookings.");
+          setError(message);
+          showError(message);
+        }
       }).finally(() => {
         if (active) setIsLoading(false);
       });
@@ -132,7 +138,9 @@ export default function AdminBookings() {
       const result = await fetchAdminBooking(booking.id);
       setSelectedBooking(result.data);
     } catch (requestError: unknown) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to load booking details.");
+      const message = getUserFacingError(requestError, "Unable to load booking details.");
+      setError(message);
+      showError(message);
     } finally {
       setIsDetailsLoading(false);
     }
@@ -143,9 +151,12 @@ export default function AdminBookings() {
     try {
       const result = await markAdminBookingReportReviewed(bookingId);
       setNotice(result.message);
+      showSuccess(result.message || "Booking report marked as reviewed.");
       setReloadToken((current) => current + 1);
     } catch (requestError: unknown) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to mark the report as reviewed.");
+      const message = getUserFacingError(requestError, "Unable to mark the report as reviewed.");
+      setError(message);
+      showError(message);
     } finally {
       setReviewingId("");
     }

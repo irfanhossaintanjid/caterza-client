@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ManagerPackages from "@/components/dashboard/manager-packages";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "My Catering Packages | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ManagerPackages />;
+  return <DashboardAuthGuard role="manager"><ManagerPackages /></DashboardAuthGuard>;
 }

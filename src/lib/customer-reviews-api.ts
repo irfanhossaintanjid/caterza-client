@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type ReviewEligibleBooking = {
   _id: string;
@@ -25,7 +25,7 @@ export type CustomerReviewsResponse = {
 };
 
 export async function fetchCustomerReviews() {
-  const response = await fetch(`${API_BASE_URL}/api/customer/reviews`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/reviews`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -40,7 +40,7 @@ export async function fetchCustomerReviews() {
 }
 
 export async function createCustomerReview(input: { bookingId: string; rating: number; comment: string }) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/reviews`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/reviews`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

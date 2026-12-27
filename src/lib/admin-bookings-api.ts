@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type AdminBooking = {
   id: string;
@@ -55,7 +55,7 @@ export type AdminBookingQuery = {
 };
 
 async function request<T>(path: string, init?: RequestInit) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: "include",
     cache: "no-store",

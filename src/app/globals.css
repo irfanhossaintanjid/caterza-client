@@ -257,7 +257,6 @@ main .bg-gradient-to-br {
 .caterza-home .backdrop-blur { backdrop-filter: none; }
 .caterza-home .shadow-lg { box-shadow: 0 10px 24px rgb(20 91 89 / 10%); }
 
-.caterza-catalog > section:first-of-type { background-color: var(--caterza-primary); }
 .caterza-catalog .rounded-full { border-radius: 0.55rem; }
 .caterza-catalog .rounded-2xl { border-radius: 0.8rem; }
 .caterza-catalog .shadow-sm { box-shadow: 0 4px 14px rgb(20 91 89 / 6%); }

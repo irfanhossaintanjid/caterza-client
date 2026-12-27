@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ManagerPackageCreate from "@/components/dashboard/manager-package-create";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Create New Package | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ManagerPackageCreate />;
+  return <DashboardAuthGuard role="manager"><ManagerPackageCreate /></DashboardAuthGuard>;
 }

@@ -8,6 +8,7 @@ import BrandLogo from "@/components/shared/brand-logo";
 import ProfileImageUpload from "@/components/auth/profile-image-upload";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchCustomerProfile, updateCustomerProfile, type CustomerProfile } from "@/lib/customer-profile-api";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 const initialForm = {
   name: "",
@@ -86,7 +87,11 @@ export default function CustomerProfile() {
         });
       })
       .catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load your profile.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load your profile.");
+          setError(message);
+          showError(message);
+        }
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -124,15 +129,21 @@ export default function CustomerProfile() {
 
     const name = form.name.trim();
     if (name.length < 2) {
-      setError("Please enter your full name.");
+      const message = "Please enter your full name.";
+      setError(message);
+      showError(message);
       return;
     }
     if (form.bio.length > 300) {
-      setError("Bio must be 300 characters or fewer.");
+      const message = "Bio must be 300 characters or fewer.";
+      setError(message);
+      showError(message);
       return;
     }
     if (isUploading || hasPendingUpload) {
-      setError("Please finish uploading your profile photo before saving.");
+      const message = "Please finish uploading your profile photo before saving.";
+      setError(message);
+      showError(message);
       return;
     }
 
@@ -148,9 +159,12 @@ export default function CustomerProfile() {
       setProfile(updatedProfile);
       setForm({ name: updatedProfile.name, phone: updatedProfile.phone, area: updatedProfile.area, bio: updatedProfile.bio, image: updatedProfile.image || "" });
       setSuccess("Profile changes saved successfully.");
+      showSuccess("Profile changes saved successfully.");
       await refresh();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save your profile.");
+      const message = getUserFacingError(saveError, "Unable to save your profile.");
+      setError(message);
+      showError(message);
     } finally {
       setIsSaving(false);
     }
@@ -187,7 +201,7 @@ export default function CustomerProfile() {
           {!isLoading && profile && <>
             <div className="mb-5"><h2 className="text-2xl font-bold tracking-[-.04em] sm:text-3xl">Profile settings</h2><p className="mt-2 text-xs text-[#85819b] dark:text-[#acc2bb]">Update your personal details and contact information.</p></div>
             <div className="grid gap-4 xl:grid-cols-[235px_minmax(0,1fr)]">
-              <aside className="rounded-2xl border border-[#ded9ee] bg-white p-4 shadow-sm dark:border-[#2c4a45] dark:bg-[#143330]"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Profile Photo</h3><Camera size={16} className="text-[#7164c9]" /></div><div className="mt-6 text-center"><div className="mx-auto grid size-24 place-items-center overflow-hidden rounded-full border-4 border-[#ebe8fa] bg-[#efedff] text-2xl font-bold text-[#6656cf] shadow-sm dark:border-[#36534d] dark:bg-[#29423d] dark:text-[#d0caff]">{form.image ? <span className="size-full bg-cover bg-center" role="img" aria-label="Profile preview" style={{ backgroundImage: `url("${form.image}")` }} /> : getInitials(form.name)}</div><p className="mt-3 text-sm font-bold">{form.name || "Customer"}</p><span className="mt-1 inline-flex rounded-full bg-[#eeeaff] px-2.5 py-1 text-[10px] font-bold text-[#6656cf] dark:bg-[#304a45] dark:text-[#d0caff]">{roleLabel(profile.role)}</span></div><div className="mt-5"><ProfileImageUpload value={form.image} onChange={(imageUrl) => handleChange("image", imageUrl)} onUploadingChange={setIsUploading} onPendingChange={setHasPendingUpload} /></div><p className="mt-3 text-center text-[10px] leading-4 text-[#85819b] dark:text-[#acc2bb]">JPG, PNG or WEBP, up to 5 MB.</p></aside>
+              <aside className="rounded-2xl border border-[#ded9ee] bg-white p-4 shadow-sm dark:border-[#2c4a45] dark:bg-[#143330]"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Profile Photo</h3><Camera size={16} className="text-[#7164c9]" /></div><div className="mt-6 text-center"><div className="mx-auto grid size-24 place-items-center overflow-hidden rounded-full border-4 border-[#ebe8fa] bg-[#efedff] text-2xl font-bold text-[#6656cf] shadow-sm dark:border-[#36534d] dark:bg-[#29423d] dark:text-[#d0caff]">{form.image ? <span className="size-full bg-cover bg-center" role="img" aria-label="Profile preview" style={{ backgroundImage: `url("${form.image}")` }} /> : getInitials(form.name)}</div><p className="mt-3 text-sm font-bold">{form.name || "Customer"}</p><span className="mt-1 inline-flex rounded-full bg-[#eeeaff] px-2.5 py-1 text-[10px] font-bold text-[#6656cf] dark:bg-[#304a45] dark:text-[#d0caff]">{roleLabel(profile.role)}</span></div><div className="mt-5"><ProfileImageUpload value={form.image} onChange={(imageUrl) => handleChange("image", imageUrl)} onUploadingChange={setIsUploading} onPendingChange={setHasPendingUpload} authenticated /></div><p className="mt-3 text-center text-[10px] leading-4 text-[#85819b] dark:text-[#acc2bb]">JPG, PNG or WEBP, up to 5 MB.</p></aside>
               <form onSubmit={handleSubmit} className="rounded-2xl border border-[#ded9ee] bg-white p-5 shadow-sm sm:p-6 dark:border-[#2c4a45] dark:bg-[#143330]"><div><h3 className="text-sm font-bold">Personal Information</h3><p className="mt-1 text-[10px] text-[#85819b] dark:text-[#acc2bb]">Update your personal details and contact address.</p></div><div className="mt-5 grid gap-4 sm:grid-cols-2"><FieldLabel label="Full Name"><input value={form.name} onChange={(event) => handleChange("name", event.target.value)} maxLength={100} className={inputClass()} placeholder="Enter your full name" /></FieldLabel><FieldLabel label="Phone Number (optional)"><input value={form.phone} onChange={(event) => handleChange("phone", event.target.value)} maxLength={30} className={inputClass()} placeholder="e.g. 01XXXXXXXXX" /></FieldLabel><FieldLabel label="Area"><input value={form.area} onChange={(event) => handleChange("area", event.target.value)} maxLength={120} className={inputClass()} placeholder="e.g. Mirpur, Dhaka" /></FieldLabel><FieldLabel label="Email Address"><span className="relative block"><input value={profile.email} readOnly className={`${inputClass(true)} pr-9`} /><LockKeyhole size={14} className="absolute right-3 top-3 text-[#85819b]" /></span><span className="mt-1.5 block text-[9px] text-[#85819b] dark:text-[#acc2bb]">Email cannot be changed</span></FieldLabel><FieldLabel label="Role"><span className="relative block"><input value={roleLabel(profile.role)} readOnly className={`${inputClass(true)} pr-9`} /><LockKeyhole size={14} className="absolute right-3 top-3 text-[#85819b]" /></span><span className="mt-1.5 block text-[9px] text-[#85819b] dark:text-[#acc2bb]">Role is managed by the platform</span></FieldLabel><label className="block sm:col-span-2"><span className="mb-1.5 flex items-center justify-between text-[10px] font-bold text-[#4b4969] dark:text-[#d8d3ff]"><span>Bio</span><span className="font-normal text-[#85819b]">{form.bio.length} / 300</span></span><textarea value={form.bio} onChange={(event) => handleChange("bio", event.target.value)} maxLength={300} rows={4} className="w-full resize-y rounded-lg border border-[#ded9ee] bg-[#f8f7fd] px-3 py-2.5 text-xs text-[#302e4b] outline-none transition placeholder:text-[#9893ae] focus:border-[#7868db] focus:ring-2 focus:ring-[#7868db]/15 dark:border-[#38514b] dark:bg-[#14302d] dark:text-[#f3f0ff] dark:placeholder:text-[#91a9a2] dark:focus:border-[#a69cf2]" placeholder="Describe a little about yourself" /></label></div><div className="mt-6 border-t border-[#ebe8f4] pt-4 dark:border-[#2c4a45]"><div className="min-h-6">{error && <p role="alert" className="text-[11px] font-semibold text-[#a44747]">{error}</p>}{success && <p role="status" className="text-[11px] font-semibold text-[#357a6a]">{success}</p>}</div><div className="flex flex-col-reverse justify-end gap-2 sm:flex-row"><button type="button" onClick={handleCancel} disabled={isSaving} className="rounded-lg border border-[#ded9ee] bg-[#f8f7fd] px-5 py-2.5 text-xs font-bold text-[#4b4969] transition hover:bg-[#efedff] disabled:opacity-50 dark:border-[#38514b] dark:bg-[#193330] dark:text-[#d8d3ff]">Cancel</button><button type="submit" disabled={isSaving || isUploading || hasPendingUpload} className="rounded-lg bg-[#6656cf] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#5748b9] disabled:cursor-not-allowed disabled:opacity-60">{isSaving ? "Saving..." : isUploading ? "Uploading..." : hasPendingUpload ? "Upload photo first" : "Save Changes"}</button></div></div></form>
             </div>
           </>}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AdminPackages from "@/components/dashboard/admin-packages";
+import DashboardAuthGuard from "@/components/dashboard/dashboard-auth-guard";
 
 export const metadata: Metadata = {
   title: "Manage Packages | Caterza",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <AdminPackages />;
+  return <DashboardAuthGuard role="admin"><AdminPackages /></DashboardAuthGuard>;
 }

@@ -22,6 +22,7 @@ import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/da
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchManagerBookings, updateManagerBookingStatus, type ManagerBooking, type ManagerBookingQuery, type ManagerBookingStats } from "@/lib/manager-dashboard-api";
 import { useRouter } from "next/navigation";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 const inputClass = "h-9 w-full rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 text-[10px] text-[#193936] outline-none transition placeholder:text-[#9bb2ad] focus:border-[#62c6a5] focus:ring-2 focus:ring-[#d9f4eb] dark:border-[#285951] dark:bg-[#103b37] dark:text-[#eaf5f0] dark:placeholder:text-[#789f96] dark:focus:border-[#62c6a5] dark:focus:ring-[#1d665c]";
 const labelClass = "mb-1.5 block text-[9px] font-bold text-[#526d67] dark:text-[#b8d0c7]";
@@ -76,6 +77,7 @@ export default function ManagerBookingRequests() {
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState("");
   const [selectedBooking, setSelectedBooking] = useState<ManagerBooking | null>(null);
+  const [rejectBooking, setRejectBooking] = useState<ManagerBooking | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -88,7 +90,11 @@ export default function ManagerBookingRequests() {
         setStats(response.stats);
         setPagination(response.pagination);
       }).catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load booking requests.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load booking requests.");
+          setError(message);
+          showError(message);
+        }
       }).finally(() => {
         if (active) setIsLoading(false);
       });
@@ -117,8 +123,15 @@ export default function ManagerBookingRequests() {
   }
 
   async function handleStatus(booking: ManagerBooking, nextStatus: "confirmed" | "rejected") {
-    const action = nextStatus === "confirmed" ? "accept" : "reject";
-    if (!window.confirm(`Are you sure you want to ${action} booking #${booking.bookingNumber}?`)) return;
+    if (nextStatus === "rejected") {
+      setRejectBooking(booking);
+      return;
+    }
+    await applyStatus(booking, nextStatus);
+  }
+
+  async function applyStatus(booking: ManagerBooking, nextStatus: "confirmed" | "rejected") {
+    setRejectBooking(null);
     setUpdating(`${booking._id}:${nextStatus}`);
     setError("");
     try {
@@ -126,8 +139,11 @@ export default function ManagerBookingRequests() {
       setBookings((current) => current.map((item) => item._id === booking._id ? { ...item, bookingStatus: nextStatus } : item));
       setStats((current) => ({ ...current, pendingRequests: Math.max(current.pendingRequests - 1, 0), ...(nextStatus === "confirmed" ? { acceptedRequests: current.acceptedRequests + 1 } : { rejectedRequests: current.rejectedRequests + 1 }) }));
       setSelectedBooking((current) => current?._id === booking._id ? { ...current, bookingStatus: nextStatus } : current);
+      showSuccess(nextStatus === "confirmed" ? "Booking request accepted." : "Booking request rejected.");
     } catch (requestError: unknown) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to update this booking request.");
+      const message = getUserFacingError(requestError, "Unable to update this booking request.");
+      setError(message);
+      showError(message);
     } finally {
       setUpdating("");
     }
@@ -155,6 +171,7 @@ export default function ManagerBookingRequests() {
         </section>
       </div>
     </div>
+    {rejectBooking && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#062f2b]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="booking-reject-confirm-title"><div className="w-full max-w-sm rounded-xl border border-[#dce8e3] bg-white p-5 shadow-2xl dark:border-[#285951] dark:bg-[#103b37]"><h2 id="booking-reject-confirm-title" className="text-base font-bold">Reject booking #{rejectBooking.bookingNumber}?</h2><p className="mt-2 text-[10px] leading-5 text-[#78918c] dark:text-[#afd0c6]">The customer will be notified that this booking request was rejected.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setRejectBooking(null)} className="rounded-lg border border-[#c6ddd5] px-4 py-2.5 text-[10px] font-bold text-[#526d67] dark:border-[#31544b] dark:text-[#b8d0c7]">Cancel</button><button type="button" onClick={() => void applyStatus(rejectBooking, "rejected")} disabled={Boolean(updating)} className="rounded-lg border border-[#efc7c7] bg-[#fff3f3] px-4 py-2.5 text-[10px] font-bold text-[#a44747] disabled:opacity-50 dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2a9a9]">{updating ? "Rejecting..." : "Reject booking"}</button></div></div></div>}
     {selectedBooking && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#062f2b]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="booking-request-details-title"><div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#dce8e3] bg-white p-5 shadow-2xl dark:border-[#285951] dark:bg-[#103b37]"><div className="flex items-start justify-between gap-4"><div><p className="text-[9px] font-bold uppercase tracking-[.12em] text-[#0d766a] dark:text-[#62c6a5]">Booking #{selectedBooking.bookingNumber}</p><h2 id="booking-request-details-title" className="mt-1 text-lg font-bold">Booking request details</h2></div><button type="button" onClick={() => setSelectedBooking(null)} aria-label="Close booking details" className="rounded-lg p-1.5 text-[#78918c] hover:bg-[#eaf8f3] dark:hover:bg-[#164c46]"><X size={17} /></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Customer</p><p className="mt-1 text-[11px] font-bold">{selectedBooking.customer.name}</p><p className="mt-1 text-[9px] text-[#78918c]">{selectedBooking.customer.email || "Email not available"}</p></div><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Status</p><span className={`mt-1 inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(selectedBooking.bookingStatus)}`}>{statusLabel(selectedBooking.bookingStatus)}</span></div><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Package</p><p className="mt-1 text-[11px] font-bold">{selectedBooking.packageName}</p><p className="mt-1 text-[9px] text-[#78918c]">{selectedBooking.category}</p></div><div className="rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Event</p><p className="mt-1 text-[11px] font-bold">{selectedBooking.eventType}</p><p className="mt-1 text-[9px] text-[#78918c]">{formatDate(selectedBooking.eventDate)} · {selectedBooking.guestCount ?? "—"} guests</p></div></div><div className="mt-3 rounded-lg bg-[#f8fcfb] p-3 dark:bg-[#16443f]"><p className="text-[8px] font-bold uppercase text-[#78918c]">Location</p><p className="mt-1 text-[10px]">{selectedBooking.eventLocation}</p><p className="mt-3 text-[8px] font-bold uppercase text-[#78918c]">Total amount</p><p className="mt-1 text-lg font-bold text-[#0d766a] dark:text-[#62c6a5]">{formatMoney(selectedBooking.totalAmount)}</p></div><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setSelectedBooking(null)} className="rounded-lg border border-[#c6ddd5] px-4 py-2.5 text-[10px] font-bold text-[#526d67] dark:border-[#31544b] dark:text-[#b8d0c7]">Close</button>{selectedBooking.bookingStatus === "pending" && <><button type="button" onClick={() => void handleStatus(selectedBooking, "rejected")} className="rounded-lg border border-[#efc7c7] px-4 py-2.5 text-[10px] font-bold text-[#a44747]">Reject</button><button type="button" onClick={() => void handleStatus(selectedBooking, "confirmed")} className="rounded-lg bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white">Accept</button></>}</div></div></div>}
   </main>;
 }

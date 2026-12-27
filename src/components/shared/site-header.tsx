@@ -39,11 +39,17 @@ function getDisplayName(user: AuthUser) {
 }
 
 function getDashboardLink(user: AuthUser) {
-  if (user.role?.trim().toLowerCase() === "manager") {
+  const role = user.role?.trim().toLowerCase();
+
+  if (role === "admin") {
+    return { href: "/dashboard/admin", label: "Admin Dashboard" };
+  }
+
+  if (role === "manager") {
     return { href: "/dashboard/manager", label: "Manager Dashboard" };
   }
 
-  return { href: "/dashboard", label: "Customer Dashboard" };
+  return { href: "/dashboard/customer", label: "Customer Dashboard" };
 }
 
 function UserAvatar({ user }: { user: AuthUser }) {

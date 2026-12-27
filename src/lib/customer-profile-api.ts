@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type CustomerProfile = {
   id: string;
@@ -17,7 +17,7 @@ type ProfileResponse = {
 };
 
 export async function fetchCustomerProfile() {
-  const response = await fetch(`${API_BASE_URL}/api/customer/profile`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/profile`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -35,7 +35,7 @@ export async function fetchCustomerProfile() {
 }
 
 export async function updateCustomerProfile(profile: Pick<CustomerProfile, "name" | "phone" | "area" | "bio" | "image">) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/profile`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/profile`, {
     method: "PATCH",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

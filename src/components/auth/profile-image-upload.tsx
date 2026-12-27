@@ -1,8 +1,10 @@
 "use client";
 
-import { CheckCircle2, Sparkles, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { CheckCircle2, UsersRound, X } from "lucide-react/dist/cjs/lucide-react.js";
 import { ChangeEvent, useEffect, useState } from "react";
 import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { authenticatedFetch } from "@/lib/authenticated-api";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const acceptedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -12,9 +14,10 @@ type ProfileImageUploadProps = {
   onChange: (imageUrl: string) => void;
   onUploadingChange?: (isUploading: boolean) => void;
   onPendingChange?: (hasPendingUpload: boolean) => void;
+  authenticated?: boolean;
 };
 
-export default function ProfileImageUpload({ value, onChange, onUploadingChange, onPendingChange }: ProfileImageUploadProps) {
+export default function ProfileImageUpload({ value, onChange, onUploadingChange, onPendingChange, authenticated = false }: ProfileImageUploadProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [isUploading, setIsUploading] = useState(false);
@@ -38,11 +41,15 @@ export default function ProfileImageUpload({ value, onChange, onUploadingChange,
 
     if (!file) return;
     if (!acceptedTypes.has(file.type)) {
-      setError("Choose a JPG, JPEG, PNG, or WEBP image.");
+      const message = "Choose a JPG, JPEG, PNG, or WEBP image.";
+      setError(message);
+      showError(message);
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      setError("Profile photo must be 5 MB or smaller.");
+      const message = "Profile photo must be 5 MB or smaller.";
+      setError(message);
+      showError(message);
       return;
     }
 
@@ -61,11 +68,10 @@ export default function ProfileImageUpload({ value, onChange, onUploadingChange,
     formData.append("image", selectedFile);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/uploads/profile-image`, {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      });
+      const uploadUrl = `${API_BASE_URL}/api/uploads/profile-image`;
+      const response = authenticated
+        ? await authenticatedFetch(uploadUrl, { method: "POST", body: formData })
+        : await fetch(uploadUrl, { method: "POST", body: formData, credentials: "include" });
 
       if (!response.ok) {
         throw new Error(await readApiError(response, "Profile photo upload failed. Please try again."));
@@ -80,8 +86,11 @@ export default function ProfileImageUpload({ value, onChange, onUploadingChange,
       setPreviewUrl("");
       onChange(payload.data.imageUrl);
       onPendingChange?.(false);
+      showSuccess("Profile photo uploaded successfully.");
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Profile photo upload failed. Please try again.");
+      const message = getUserFacingError(uploadError, "Profile photo upload failed. Please try again.");
+      setError(message);
+      showError(message);
     } finally {
       setUploading(false);
     }
@@ -105,7 +114,7 @@ export default function ProfileImageUpload({ value, onChange, onUploadingChange,
             {/* ImgBB returns the hosted URL at runtime, so this preview cannot use a static Next image import. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={imageSource} alt="Profile photo preview" className="size-full object-cover" />
-          </> : <Sparkles size={19} />}
+          </> : <UsersRound size={19} />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

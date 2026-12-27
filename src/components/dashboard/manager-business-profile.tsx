@@ -26,6 +26,7 @@ import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchManagerProfile, updateManagerProfile, uploadManagerProfileImage, type ManagerBusinessProfile, type ManagerBusinessProfileInput } from "@/lib/manager-dashboard-api";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 const inputClass = "h-10 w-full rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 text-[11px] text-[#193936] outline-none transition placeholder:text-[#9bb2ad] focus:border-[#62c6a5] focus:ring-2 focus:ring-[#d9f4eb] dark:border-[#285951] dark:bg-[#103b37] dark:text-[#eaf5f0] dark:placeholder:text-[#789f96] dark:focus:border-[#62c6a5] dark:focus:ring-[#1d665c]";
 const labelClass = "mb-1.5 block text-[9px] font-bold uppercase tracking-[.04em] text-[#526d67] dark:text-[#b8d0c7]";
@@ -96,7 +97,11 @@ export default function ManagerBusinessProfile() {
       setProfile(data);
       setForm(emptyForm(data));
     }).catch((requestError: unknown) => {
-      if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load the business profile.");
+      if (active) {
+        const message = getUserFacingError(requestError, "Unable to load the business profile.");
+        setError(message);
+        showError(message);
+      }
     }).finally(() => {
       if (active) setIsLoading(false);
     });
@@ -129,11 +134,15 @@ export default function ManagerBusinessProfile() {
     event.target.value = "";
     if (!file || !form) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Only JPG, JPEG, PNG, and WEBP images are allowed.");
+      const message = "Only JPG, JPEG, PNG, and WEBP images are allowed.";
+      setError(message);
+      showError(message);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError("Business images must be 5 MB or smaller.");
+      const message = "Business images must be 5 MB or smaller.";
+      setError(message);
+      showError(message);
       return;
     }
 
@@ -141,8 +150,11 @@ export default function ManagerBusinessProfile() {
     setError("");
     try {
       updateField("businessImage", await uploadManagerProfileImage(file));
+      showSuccess("Business image uploaded successfully.");
     } catch (uploadError: unknown) {
-      setError(uploadError instanceof Error ? uploadError.message : "Business image upload failed. Please try again.");
+      const message = getUserFacingError(uploadError, "Business image upload failed. Please try again.");
+      setError(message);
+      showError(message);
     } finally {
       setIsUploading(false);
     }
@@ -160,7 +172,9 @@ export default function ManagerBusinessProfile() {
     ];
     const invalid = fields.find(([, value, maxLength]) => !value.trim() || value.length > maxLength);
     if (invalid) {
-      setError(`${invalid[0]} is required and must be within ${invalid[2]} characters.`);
+      const message = `${invalid[0]} is required and must be within ${invalid[2]} characters.`;
+      setError(message);
+      showError(message);
       return;
     }
 
@@ -173,8 +187,11 @@ export default function ManagerBusinessProfile() {
       setForm(emptyForm(updatedProfile));
       setIsEditing(false);
       setSuccess("Business profile updated successfully.");
+      showSuccess("Business profile updated successfully.");
     } catch (saveError: unknown) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to update the business profile.");
+      const message = getUserFacingError(saveError, "Unable to update the business profile.");
+      setError(message);
+      showError(message);
     } finally {
       setIsSaving(false);
     }

@@ -1,13 +1,14 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, ChefHat, ChevronRight, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { Bell, CalendarDays, CheckCircle2, ChefHat, ChevronRight, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
-import { fetchCustomerDashboard, type CustomerDashboardBooking, type CustomerDashboardData } from "@/lib/customer-dashboard-api";
+import { getUserFacingError, showError } from "@/lib/notifications/toast";
+import { fetchCustomerDashboard, fetchCustomerNotifications, markAllCustomerNotificationsRead, markCustomerNotificationRead, type CustomerDashboardBooking, type CustomerDashboardData, type CustomerNotification } from "@/lib/customer-dashboard-api";
 
 function formatMoney(amount: number) {
   return `৳${amount.toLocaleString("en-BD", { maximumFractionDigits: 0 })}`;
@@ -24,6 +25,13 @@ function formatEventDate(value: string | null) {
   };
 }
 
+function formatNotificationTime(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 function statusClass(status: string) {
   if (["confirmed", "completed", "paid"].includes(status)) return "border-[#b9e6d7] bg-[#e9faf3] text-[#267267] dark:border-[#2d665c] dark:bg-[#164c46] dark:text-[#9de5cc]";
   if (["pending", "preparation", "in_progress"].includes(status)) return "border-[#f0dfb9] bg-[#fff8e9] text-[#a4772b] dark:border-[#755b2b] dark:bg-[#493c20] dark:text-[#f2ce7d]";
@@ -33,6 +41,21 @@ function statusClass(status: string) {
 
 function statusLabel(status: string) {
   return status.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function isAwaitingPayment(bookingStatus: string, paymentStatus: string) {
+  return bookingStatus === "completed" && ["unpaid", "failed"].includes(paymentStatus);
+}
+
+function paymentBadgeLabel(bookingStatus: string, paymentStatus: string) {
+  return isAwaitingPayment(bookingStatus, paymentStatus) ? "Awaiting Payment" : statusLabel(paymentStatus);
+}
+
+function paymentBadgeClass(bookingStatus: string, paymentStatus: string) {
+  if (isAwaitingPayment(bookingStatus, paymentStatus)) {
+    return "border-[#f0dfb9] bg-[#fff8e9] text-[#a4772b] dark:border-[#755b2b] dark:bg-[#493c20] dark:text-[#f2ce7d]";
+  }
+  return statusClass(paymentStatus);
 }
 
 function StatCard({ icon: Icon, label, value, helper }: { icon: typeof ShieldCheck; label: string; value: string | number; helper: string }) {
@@ -53,7 +76,7 @@ function BookingRow({ booking }: { booking: CustomerDashboardBooking }) {
     <td className="px-4 py-3.5 text-[#56756e]">{booking.guestCount ?? "—"}<span className="ml-1 text-[9px] text-[#8aa39d]">guests</span></td>
     <td className="px-4 py-3.5 font-semibold text-[#173f3a] dark:text-white">{formatMoney(booking.totalAmount)}</td>
     <td className="px-4 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></td>
-    <td className="px-4 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></td>
+    <td className="px-4 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${paymentBadgeClass(booking.bookingStatus, booking.paymentStatus)}`}>{paymentBadgeLabel(booking.bookingStatus, booking.paymentStatus)}</span></td>
     <td className="px-4 py-3.5"><Link href={`/dashboard/bookings/${booking._id}`} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link></td>
   </tr>;
 }
@@ -64,7 +87,7 @@ function BookingCard({ booking }: { booking: CustomerDashboardBooking }) {
   return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]">
     <div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-bold">{booking.packageName}</p><p className="mt-1 text-[9px] text-[#8aa39d]">#{booking.bookingNumber}</p></div><span className={`rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(booking.bookingStatus)}`}>{statusLabel(booking.bookingStatus)}</span></div>
     <div className="mt-3 grid grid-cols-3 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Event</strong>{eventDate.date}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Guests</strong>{booking.guestCount ?? "—"}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(booking.totalAmount)}</span></div>
-    <p className="mt-3 text-[9px] text-[#718f89] dark:text-[#afd0c6]">Payment: <span className={`rounded-full border px-1.5 py-0.5 font-bold ${statusClass(booking.paymentStatus)}`}>{statusLabel(booking.paymentStatus)}</span></p>
+    <p className="mt-3 text-[9px] text-[#718f89] dark:text-[#afd0c6]">Payment: <span className={`rounded-full border px-1.5 py-0.5 font-bold ${paymentBadgeClass(booking.bookingStatus, booking.paymentStatus)}`}>{paymentBadgeLabel(booking.bookingStatus, booking.paymentStatus)}</span></p>
   </article>;
 }
 
@@ -73,6 +96,10 @@ export default function CustomerDashboard() {
   const [dark, setDark] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [data, setData] = useState<CustomerDashboardData | null>(null);
+  const [notifications, setNotifications] = useState<CustomerNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [markingNotificationId, setMarkingNotificationId] = useState("");
+  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const { signOut } = useAuthSession();
@@ -85,16 +112,58 @@ export default function CustomerDashboard() {
         if (active) setData(dashboard);
       })
       .catch((requestError: unknown) => {
-        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load your dashboard.");
+        if (active) {
+          const message = getUserFacingError(requestError, "Unable to load your dashboard.");
+          setError(message);
+          showError(message);
+        }
       })
       .finally(() => {
         if (active) setIsLoading(false);
+      });
+
+    fetchCustomerNotifications(10)
+      .then((result) => {
+        if (!active) return;
+        setNotifications(result.notifications);
+        setUnreadCount(result.unreadCount);
+      })
+      .catch(() => {
+        // Notifications are supplementary; keep the dashboard usable if they fail to load.
       });
 
     return () => {
       active = false;
     };
   }, []);
+
+  async function handleNotificationRead(notification: CustomerNotification) {
+    if (notification.isRead || markingNotificationId) return;
+    setMarkingNotificationId(notification._id);
+    try {
+      await markCustomerNotificationRead(notification._id);
+      setNotifications((current) => current.map((item) => item._id === notification._id ? { ...item, isRead: true, readAt: new Date().toISOString() } : item));
+      setUnreadCount((current) => Math.max(current - 1, 0));
+    } catch (requestError: unknown) {
+      showError(getUserFacingError(requestError, "Unable to update this notification."));
+    } finally {
+      setMarkingNotificationId("");
+    }
+  }
+
+  async function handleMarkAllRead() {
+    if (!unreadCount || isMarkingAllRead) return;
+    setIsMarkingAllRead(true);
+    try {
+      await markAllCustomerNotificationsRead();
+      setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+      setUnreadCount(0);
+    } catch (requestError: unknown) {
+      showError(getUserFacingError(requestError, "Unable to mark notifications as read."));
+    } finally {
+      setIsMarkingAllRead(false);
+    }
+  }
 
   async function handleSignOut() {
     await signOut();
@@ -121,6 +190,7 @@ export default function CustomerDashboard() {
           <a href="#overview" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><ShieldCheck size={14} /> Dashboard</a>
           <Link href="/dashboard/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><ChefHat size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/bookings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><CalendarDays size={14} /> My Bookings <ChevronRight className="ml-auto" size={13} /></Link>
+          <a href="#notifications" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Bell size={14} /> Notifications {unreadCount > 0 ? <span className="ml-auto rounded-full bg-[#145b59] px-2 py-0.5 text-[8px] font-bold text-white dark:bg-[#62c6a5] dark:text-[#102625]">{unreadCount}</span> : <ChevronRight className="ml-auto" size={13} />}</a>
           <Link href="/dashboard/payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><WalletCards size={14} /> Payment History <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><UsersRound size={14} /> My Profile <ChevronRight className="ml-auto" size={13} /></Link>
         </nav>
@@ -138,6 +208,41 @@ export default function CustomerDashboard() {
           {!isLoading && !error && data && <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{statCards.map(([Icon, label, value, helper]) => <StatCard key={label} icon={Icon} label={label} value={value} helper={helper} />)}</div>
             <section id="bookings" className="mt-6 overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><div className="flex flex-col justify-between gap-3 border-b border-[#edf3f1] px-4 py-4 sm:flex-row sm:items-center dark:border-[#285951]"><div><h2 className="text-sm font-bold">Recent Bookings</h2><p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">Track your latest catering requests, event dates, and payment status.</p></div><a href="#bookings" className="text-[10px] font-semibold text-[#0d766a]">View all bookings <ChevronRight className="ml-1 inline" size={12} /></a></div>{data.recentBookings.length > 0 ? <><div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[760px] text-left text-[10px]"><thead className="bg-[#f8fcfb] text-[8px] font-bold uppercase tracking-[.08em] text-[#8aa39d] dark:bg-[#16443f]"><tr><th className="px-4 py-3">Package name</th><th className="px-4 py-3">Event date</th><th className="px-4 py-3">Guest count</th><th className="px-4 py-3">Total amount</th><th className="px-4 py-3">Booking status</th><th className="px-4 py-3">Payment status</th><th className="px-4 py-3">Action</th></tr></thead><tbody>{data.recentBookings.map((booking) => <BookingRow key={booking._id} booking={booking} />)}</tbody></table></div><div className="space-y-3 p-3 md:hidden">{data.recentBookings.map((booking) => <BookingCard key={booking._id} booking={booking} />)}</div></> : <div className="px-6 py-14 text-center"><CalendarDays size={24} className="mx-auto text-[#0d766a]" /><p className="mt-3 text-sm font-bold">No bookings yet</p><p className="mt-1 text-[11px] text-[#78918c] dark:text-[#afd0c6]">Explore a catering package and start planning your next event.</p><Link href="/dashboard/packages" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#145b59] px-4 py-2.5 text-[10px] font-bold text-white">Explore packages <ChevronRight size={13} /></Link></div>}</section>
+            <section id="notifications" className="mt-6 scroll-mt-24 overflow-hidden rounded-xl border border-[#dce8e3] bg-white shadow-sm dark:border-[#285951] dark:bg-[#103b37]">
+              <div className="flex flex-col justify-between gap-3 border-b border-[#edf3f1] px-4 py-4 sm:flex-row sm:items-center dark:border-[#285951]">
+                <div>
+                  <h2 className="flex items-center gap-2 text-sm font-bold"><Bell size={15} /> Notifications {unreadCount > 0 && <span className="rounded-full bg-[#145b59] px-2 py-0.5 text-[8px] font-bold text-white dark:bg-[#62c6a5] dark:text-[#102625]">{unreadCount} unread</span>}</h2>
+                  <p className="mt-1 text-[10px] text-[#78918c] dark:text-[#afd0c6]">Booking status updates and payment confirmations appear here.</p>
+                </div>
+                {unreadCount > 0 && <button type="button" onClick={() => void handleMarkAllRead()} disabled={isMarkingAllRead} className="self-start rounded-lg border border-[#c6ddd5] px-3 py-2 text-[9px] font-bold text-[#0d766a] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#31544b] dark:text-[#9de5cc]">{isMarkingAllRead ? "Marking..." : "Mark all as read"}</button>}
+              </div>
+              {notifications.length > 0 ? (
+                <div className="divide-y divide-[#edf3f1] dark:divide-[#285951]">
+                  {notifications.map((notification) => (
+                    <article key={notification._id} className={`flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between ${notification.isRead ? "" : "bg-[#f4fbf8] dark:bg-[#12403b]"}`}>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[11px] font-bold">{notification.title}</p>
+                          {!notification.isRead && <span className="rounded-full bg-[#145b59] px-2 py-0.5 text-[7px] font-bold uppercase tracking-[.08em] text-white dark:bg-[#62c6a5] dark:text-[#102625]">New</span>}
+                          <span className="text-[8px] text-[#8aa39d]">{formatNotificationTime(notification.createdAt)}</span>
+                        </div>
+                        <p className="mt-1 text-[10px] leading-5 text-[#526d67] dark:text-[#afd0c6]">{notification.message}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {notification.link && <Link href={notification.link} onClick={() => void handleNotificationRead(notification)} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View booking</Link>}
+                        {!notification.isRead && <button type="button" onClick={() => void handleNotificationRead(notification)} disabled={markingNotificationId === notification._id} className="rounded-lg border border-[#c6ddd5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#31544b] dark:text-[#9de5cc]">{markingNotificationId === notification._id ? "Saving..." : "Mark read"}</button>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-6 py-10 text-center">
+                  <Bell size={22} className="mx-auto text-[#0d766a] dark:text-[#62c6a5]" />
+                  <p className="mt-2 text-[11px] font-bold">No notifications yet</p>
+                  <p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Updates about your bookings and payments will appear here.</p>
+                </div>
+              )}
+            </section>
             <section id="payments" className="mt-6"><h2 className="text-sm font-bold">Quick Actions</h2><div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Link href="/dashboard/packages" className="group rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#145b59] text-white"><ChefHat size={14} /></span><p className="mt-3 text-[11px] font-bold">Explore Packages <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Browse catering menus</p></Link><Link href="/dashboard/bookings" className="rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><CalendarDays size={14} /></span><p className="mt-3 text-[11px] font-bold">View My Bookings <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Manage event requests</p></Link><Link href="/dashboard/payments" className="rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><WalletCards size={14} /></span><p className="mt-3 text-[11px] font-bold">Payment History <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Review paid bookings</p></Link><Link href="/dashboard/profile" className="rounded-xl border border-[#dce8e3] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#9bdac7] hover:shadow-sm dark:border-[#285951] dark:bg-[#103b37]"><span className="grid size-8 place-items-center rounded-lg bg-[#e8f7f1] text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]"><UsersRound size={14} /></span><p className="mt-3 text-[11px] font-bold">Update Profile <ChevronRight className="float-right" size={13} /></p><p className="mt-1 text-[9px] text-[#78918c] dark:text-[#afd0c6]">Edit account details</p></Link></div></section>
           </>}
         </section>

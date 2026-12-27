@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type AdminStatusDistribution = {
   status: "pending" | "confirmed" | "rejected" | "completed" | "cancelled";
@@ -50,7 +50,7 @@ export type AdminDashboardData = {
 };
 
 export async function fetchAdminDashboard() {
-  const response = await fetch(`${API_BASE_URL}/api/admin/dashboard`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/admin/dashboard`, {
     credentials: "include",
     cache: "no-store",
   });

@@ -1,4 +1,4 @@
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 export type CustomerBooking = {
   _id: string;
@@ -23,6 +23,7 @@ export type CustomerBookingDetails = CustomerBooking & {
     name: string;
     description: string;
     category: string;
+    image?: string;
   }>;
   eventType: string;
   eventLocation: string;
@@ -87,7 +88,7 @@ function createQueryString(query: CustomerBookingsQuery) {
 }
 
 export async function fetchCustomerBookings(query: CustomerBookingsQuery = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/bookings${createQueryString(query)}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/bookings${createQueryString(query)}`, {
     credentials: "include",
     cache: "no-store",
   });
@@ -105,7 +106,7 @@ export async function fetchCustomerBookings(query: CustomerBookingsQuery = {}) {
 }
 
 export async function cancelCustomerBooking(bookingId: string) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/bookings/${encodeURIComponent(bookingId)}/cancel`, {
     method: "PATCH",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -127,7 +128,7 @@ export type CreateCustomerBookingInput = {
 };
 
 export async function createCustomerBooking(input: CreateCustomerBookingInput, idempotencyKey: string) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/bookings`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/bookings`, {
     method: "POST",
     credentials: "include",
     headers: {
@@ -150,7 +151,7 @@ export async function createCustomerBooking(input: CreateCustomerBookingInput, i
 }
 
 export async function fetchCustomerBooking(bookingId: string) {
-  const response = await fetch(`${API_BASE_URL}/api/customer/bookings/${encodeURIComponent(bookingId)}`, {
+  const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/bookings/${encodeURIComponent(bookingId)}`, {
     credentials: "include",
     cache: "no-store",
   });

@@ -1,12 +1,14 @@
 "use client";
 
-import { CheckCircle2, ChevronRight, Mail, Moon, ShieldCheck, Sparkles, Sun } from "lucide-react/dist/cjs/lucide-react.js";
+import { CheckCircle2, ChevronRight, Moon, Sun } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/shared/brand-logo";
 import ProfileImageUpload from "@/components/auth/profile-image-upload";
 import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { useAuthSession } from "@/lib/auth-session";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
 const heroImage = "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85";
 
@@ -15,8 +17,17 @@ const benefits = [
   ["Simple Event Planning", "Submit booking requests, track upcoming celebrations, and coordinate with confidence."],
 ];
 
+function getGoogleDestination(role: string | null | undefined) {
+  const normalizedRole = role?.trim().toLowerCase();
+  if (normalizedRole === "admin") return "/dashboard/admin";
+  if (normalizedRole === "manager") return "/dashboard/manager";
+  return "/dashboard/customer";
+}
+
 export default function RegisterPage() {
   const router = useRouter();
+  const { user, isLoading: isSessionLoading } = useAuthSession();
+  const handledGoogleCallback = useRef(false);
   const [dark, setDark] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -24,8 +35,85 @@ export default function RegisterPage() {
   const [hasPendingImage, setHasPendingImage] = useState(false);
   const [isImageUploading, setIsImageUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (handledGoogleCallback.current) return;
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("error") === "google") {
+      handledGoogleCallback.current = true;
+      showError("Google sign-up was cancelled or failed. Please try again.");
+      return;
+    }
+
+    if (params.get("googleSuccess") !== "1" || isSessionLoading) return;
+
+    handledGoogleCallback.current = true;
+    if (!user) {
+      showError("Google sign-up could not be completed. Please try again.");
+      router.replace("/register");
+      return;
+    }
+
+    const destination = getGoogleDestination(user.role);
+    showSuccess(destination === "/dashboard/customer" ? "Account created with Google successfully." : "Signed in with Google successfully.");
+    router.replace(destination);
+  }, [isSessionLoading, router, user]);
+
+  function displayError(message: string) {
+    setError(message);
+    showError(message);
+  }
+
+  async function handleGoogleSignUp() {
+    setError("");
+    setSuccess("");
+
+    if (!termsAccepted) {
+      displayError("Accept the Terms of Service and Privacy Policy to continue with Google.");
+      return;
+    }
+
+    setIsGoogleSubmitting(true);
+
+    try {
+      const callback = new URL("/register", window.location.origin);
+      callback.searchParams.set("googleSuccess", "1");
+
+      // Never send a role here: the server ignores client-supplied roles and assigns the default customer role.
+      const response = await fetch(`${API_BASE_URL}/api/auth/sign-in/social`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          provider: "google",
+          callbackURL: callback.toString(),
+          errorCallbackURL: `${window.location.origin}/register?error=google`,
+          disableRedirect: true,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await readApiError(response, "Google sign-up is not available right now."));
+      }
+
+      const payload = await response.json() as { url?: string };
+      if (!payload.url) {
+        throw new Error("Google sign-up did not return an authorization URL.");
+      }
+
+      window.location.assign(payload.url);
+    } catch (googleError) {
+      const message = getUserFacingError(googleError, "Google sign-up failed. Please try again.");
+      setError(message);
+      showError(message);
+      setIsGoogleSubmitting(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +121,7 @@ export default function RegisterPage() {
     setSuccess("");
 
     if (hasPendingImage || isImageUploading) {
-      setError("Please finish uploading your profile photo before creating your account.");
+      displayError("Please finish uploading your profile photo before creating your account.");
       return;
     }
 
@@ -42,26 +130,25 @@ export default function RegisterPage() {
     const email = String(formData.get("email") || "").trim();
     const password = String(formData.get("password") || "");
     const confirmPassword = String(formData.get("confirmPassword") || "");
-    const acceptedTerms = formData.get("terms") === "on";
 
     if (name.length < 2) {
-      setError("Enter your full name.");
+      displayError("Enter your full name.");
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(email)) {
-      setError("Enter a valid email address.");
+      displayError("Enter a valid email address.");
       return;
     }
     if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+      displayError("Password must be at least 8 characters long.");
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      displayError("Passwords do not match.");
       return;
     }
-    if (!acceptedTerms) {
-      setError("Accept the Terms of Service and Privacy Policy to continue.");
+    if (!termsAccepted) {
+      displayError("Accept the Terms of Service and Privacy Policy to continue.");
       return;
     }
 
@@ -89,10 +176,14 @@ export default function RegisterPage() {
         throw new Error(backendMessage);
       }
 
-      setSuccess("Account created successfully. Redirecting you to sign in...");
+      const message = "Account created successfully. Redirecting you to sign in...";
+      setSuccess(message);
+      showSuccess("Account created successfully.");
       window.setTimeout(() => router.push("/login?registered=1"), 900);
     } catch (registrationError) {
-      setError(registrationError instanceof Error ? registrationError.message : "Unable to create your account.");
+      const message = getUserFacingError(registrationError, "Unable to create your account.");
+      setError(message);
+      showError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -134,17 +225,21 @@ export default function RegisterPage() {
               <form onSubmit={handleSubmit} className="space-y-3.5">
                 <ProfileImageUpload value={imageUrl} onChange={setImageUrl} onUploadingChange={setIsImageUploading} onPendingChange={setHasPendingImage} />
 
-                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="name">Full Name<span className="relative mt-1.5 block"><Sparkles className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={13} /><input id="name" name="name" type="text" autoComplete="name" required placeholder="Enter your full name" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-3 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /></span></label>
-                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="email">Email Address<span className="relative mt-1.5 block"><Mail className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={13} /><input id="email" name="email" type="email" autoComplete="email" required placeholder="Enter your email address" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-3 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /></span></label>
-                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="password">Password<span className="relative mt-1.5 block"><ShieldCheck className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={13} /><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required placeholder="Create a password" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-10 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} title={showPassword ? "Hide password" : "Show password"} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#769791] transition hover:text-[#0d766a] dark:text-[#9bc8bd] dark:hover:text-[#8ee1c4]">{showPassword ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c5 0 8.7 4 10 8a16 16 0 0 1-3.1 5.1" /><path d="M6.6 6.6C4.5 8 3 10.2 2 12c1.3 4 5 8 10 8 1 0 2-.2 2.9-.5" /></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>}</button></span></label>
+                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="name">Full Name<span className="relative mt-1.5 block"><input id="name" name="name" type="text" autoComplete="name" required placeholder="Enter your full name" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white px-3 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /></span></label>
+                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="email">Email Address<span className="relative mt-1.5 block"><input id="email" name="email" type="email" autoComplete="email" required placeholder="Enter your email address" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white px-3 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /></span></label>
+                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="password">Password<span className="relative mt-1.5 block"><input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required placeholder="Create a password" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white pl-3 pr-10 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /><button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} title={showPassword ? "Hide password" : "Show password"} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#769791] transition hover:text-[#0d766a] dark:text-[#9bc8bd] dark:hover:text-[#8ee1c4]">{showPassword ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c5 0 8.7 4 10 8a16 16 0 0 1-3.1 5.1" /><path d="M6.6 6.6C4.5 8 3 10.2 2 12c1.3 4 5 8 10 8 1 0 2-.2 2.9-.5" /></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>}</button></span></label>
                 <p className="-mt-2 text-[9px] font-normal text-[#78918c] dark:text-[#a9c9c0]">Password strength: Use 8+ characters with letters and numbers.</p>
-                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="confirmPassword">Confirm Password<span className="relative mt-1.5 block"><ShieldCheck className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#8aa8a1]" size={13} /><input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required placeholder="Confirm your password" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white pl-9 pr-10 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} aria-pressed={showConfirmPassword} title={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#769791] transition hover:text-[#0d766a] dark:text-[#9bc8bd] dark:hover:text-[#8ee1c4]">{showConfirmPassword ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c5 0 8.7 4 10 8a16 16 0 0 1-3.1 5.1" /><path d="M6.6 6.6C4.5 8 3 10.2 2 12c1.3 4 5 8 10 8 1 0 2-.2 2.9-.5" /></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>}</button></span></label>
-                <label className="flex items-start gap-2 pt-1 text-[10px] font-normal leading-4 text-[#718f89] dark:text-[#b5d7ce]"><input type="checkbox" name="terms" className="mt-0.5 size-3 shrink-0 accent-[#145b59]" /> <span>I agree to the <Link href="/terms" className="font-bold text-[#145b59] hover:underline dark:text-[#83dfc2]">Terms of Service</Link> and <Link href="/privacy" className="font-bold text-[#145b59] hover:underline dark:text-[#83dfc2]">Privacy Policy</Link>.</span></label>
+                <label className="block text-[10px] font-bold text-[#315f5a] dark:text-[#c9e9df]" htmlFor="confirmPassword">Confirm Password<span className="relative mt-1.5 block"><input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" minLength={8} required placeholder="Confirm your password" className="h-9 w-full rounded-lg border border-[#dcebe7] bg-white pl-3 pr-10 text-[11px] font-normal text-[#173f3a] outline-none transition placeholder:text-[#9ab1ac] focus:border-[#12927c] focus:ring-2 focus:ring-[#b8f0df] dark:border-[#2c655c] dark:bg-[#164c46] dark:text-white dark:placeholder:text-[#8fbeb2] dark:focus:border-[#73dfbf] dark:focus:ring-[#1c6a5d]" /><button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} aria-pressed={showConfirmPassword} title={showConfirmPassword ? "Hide confirm password" : "Show confirm password"} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#769791] transition hover:text-[#0d766a] dark:text-[#9bc8bd] dark:hover:text-[#8ee1c4]">{showConfirmPassword ? <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 4.2A10.8 10.8 0 0 1 12 4c5 0 8.7 4 10 8a16 16 0 0 1-3.1 5.1" /><path d="M6.6 6.6C4.5 8 3 10.2 2 12c1.3 4 5 8 10 8 1 0 2-.2 2.9-.5" /></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>}</button></span></label>
+                <label className="flex items-start gap-2 pt-1 text-[10px] font-normal leading-4 text-[#718f89] dark:text-[#b5d7ce]"><input type="checkbox" name="terms" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} className="mt-0.5 size-3 shrink-0 accent-[#145b59]" /> <span>I agree to the <Link href="/terms" className="font-bold text-[#145b59] hover:underline dark:text-[#83dfc2]">Terms of Service</Link> and <Link href="/privacy" className="font-bold text-[#145b59] hover:underline dark:text-[#83dfc2]">Privacy Policy</Link>.</span></label>
 
                 {error && <p role="alert" className="rounded-lg border border-[#efc7c7] bg-[#fff5f5] px-3 py-2 text-[10px] font-semibold leading-4 text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2b6b6]">{error}</p>}
                 {success && <p role="status" className="rounded-lg border border-[#cce9df] bg-[#effaf6] px-3 py-2 text-[10px] font-semibold leading-4 text-[#267267] dark:border-[#2d665c] dark:bg-[#164c46] dark:text-[#b9e5d6]">{success}</p>}
                 <button type="submit" disabled={isSubmitting || isImageUploading} className="h-10 w-full rounded-lg bg-[#145b59] text-xs font-bold text-white shadow-sm transition hover:bg-[#0c4947] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#62c6a5] focus:ring-offset-2">{isSubmitting ? "Creating Account..." : "Create Account"}</button>
               </form>
+
+              <div className="my-5 flex items-center gap-3 text-[9px] text-[#8ba49e] dark:text-[#9bc5ba]"><span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" />Or sign up with<span className="h-px flex-1 bg-[#e1ece9] dark:bg-[#2b6058]" /></div>
+              <button type="button" onClick={handleGoogleSignUp} disabled={isGoogleSubmitting || isSubmitting} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#dcebe7] bg-white text-[11px] font-semibold text-[#315f5a] transition hover:bg-[#f1faf7] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#2c655c] dark:bg-[#164c46] dark:text-[#d1f1e7] dark:hover:bg-[#1b574f]"><span className="text-sm font-bold text-[#4285f4]">G</span>{isGoogleSubmitting ? "Connecting to Google..." : "Sign up with Google"}</button>
+              <p className="mt-2 text-center text-[9px] leading-4 text-[#78918c] dark:text-[#a9c9c0]">Google sign-up creates a customer account. Catering manager access is granted by a Caterza admin.</p>
 
               <p className="mt-4 text-center text-[10px] text-[#718f89] dark:text-[#b5d7ce]">Already have an account? <Link href="/login" className="font-bold text-[#145b59] hover:underline dark:text-[#83dfc2]">Sign In</Link></p>
             </div>
