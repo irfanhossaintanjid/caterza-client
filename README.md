@@ -23,13 +23,13 @@ This repository contains the **Next.js 16 frontend** for Caterza. The REST API a
 - **Admin workspace:** Dashboard overview, category/package/manager/customer management, booking oversight and reports, and transaction history.
 - **Stripe payments:** Server-driven Stripe Checkout integration with a payment result page that verifies the returned session against the API.
 - **In-app notifications:** Persistent booking/payment notifications with unread counts and mark-as-read actions.
-- **Caterza AI Assistant:** Global floating chatbot backed by `/api/chat`, Google Gemini, live package data, JWT authentication, rate limiting, and safe plain-text rendering.
+- **Caterza AI Assistant:** Global floating chatbot backed by `/api/chat`, Cloudflare Workers AI, live MongoDB package data, JWT authentication, rate limiting, and safe plain-text rendering.
 - **Custom special pages:** Branded 404, Unauthorized Access, global error boundary, global loading state, Terms of Service, and Privacy Policy pages.
 - **UX:** Responsive layout, light/dark theme support, shared site header/footer, image upload previews, and Sonner toast notifications.
 
 ## Tech Stack & npm Packages Used
 
-Core stack: Next.js 16 (App Router, Cache Components, React Compiler), React 19, TypeScript 5, Tailwind CSS 4, Better Auth, and Google Gemini.
+Core stack: Next.js 16 (App Router, Cache Components, React Compiler), React 19, TypeScript 5, Tailwind CSS 4, Better Auth, and Cloudflare Workers AI (through the Caterza API server).
 
 ### Dependencies
 
@@ -43,7 +43,6 @@ Core stack: Next.js 16 (App Router, Cache Components, React Compiler), React 19,
 | `sonner` | Toast notifications |
 | `better-auth` | Authentication client/session helpers and JWT client plugin |
 | `@better-auth/mongo-adapter` | Shared Better Auth dependency for authentication compatibility |
-| `@google/genai` | Google Gemini SDK used by the `/api/chat` route |
 | `zod` | Chatbot request validation |
 | `react-hook-form`, `@hookform/resolvers` | Form handling |
 | `@base-ui/react`, `shadcn`, `class-variance-authority`, `clsx`, `tailwind-merge`, `cn` | UI primitives and class composition |
@@ -87,7 +86,7 @@ scripts/                Local WASM Next.js CLI wrapper
 - Node.js 20 or newer (verified with Node 24/26)
 - npm
 - A running Caterza API server (see the [server README](https://github.com/irfanhossaintanjid/caterza-server))
-- Optional: a Google Gemini API key for the AI Assistant
+- Cloudflare Workers AI credentials configured only in the Caterza API server environment
 
 ### 1. Install dependencies
 
@@ -109,14 +108,13 @@ cp .env.example .env.local
 | --- | --- | --- | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Yes | Public URL of the client (no trailing slash) | `http://localhost:3000` | `https://caterza-client.vercel.app` |
 | `NEXT_PUBLIC_API_URL` | Yes | Public base URL of the Caterza API (no trailing slash) | `http://localhost:8000` | `https://caterza-server.vercel.app` |
-| `GEMINI_API_KEY` | Yes for AI chat | Gemini API key used only on the server by `/api/chat` | your key | your key |
-| `GEMINI_MODEL` | No | Gemini model ID; defaults to `gemini-2.5-flash` | `gemini-3.8-flash` | `gemini-3.8-flash` |
 | `CHATBOT_REQUIRE_AUTH` | No | Set to `true` to require a signed-in Caterza user for chat | `false` | `true` |
 
 **Notes**
 
 - Variables prefixed with `NEXT_PUBLIC_` are embedded in the browser bundle. Never put secrets in them.
-- `GEMINI_API_KEY` is read only inside the server route `src/app/api/chat/route.ts`; it is never exposed to the browser.
+- Cloudflare credentials are server-only. Set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and optionally `CLOUDFLARE_AI_MODEL` on the Caterza API server; never put them in the client project.
+- `@cf/meta/llama-3.2-3b-instruct` is retired by Cloudflare. The configured replacement is `@cf/meta/llama-3.3-70b-instruct-fp8-fast`; use the [Cloudflare model catalog](https://developers.cloudflare.com/workers-ai/models/) to confirm future availability.
 - Stripe Checkout is created and verified by the backend using Stripe-hosted Checkout, so this client does not require a Stripe publishable key.
 - Production uses `CHATBOT_REQUIRE_AUTH=true`; the chat route validates the Better Auth Bearer JWT against the API server's JWKS and falls back to the session cookie when needed.
 - Never commit `.env`, `.env.local`, or other local env files. They are excluded from Git and Vercel uploads.
@@ -148,15 +146,17 @@ Open [http://localhost:3000](http://localhost:3000).
 The client is deployed as the Vercel project **caterza-client**.
 
 1. Link or import the repository in Vercel (framework preset: Next.js).
-2. Set the following **Production** environment variables in the Vercel project:
+2. Copy the three non-secret Production variables from `.env.vercel.client.example` into the Vercel project:
 
    | Variable | Production value |
    | --- | --- |
    | `NEXT_PUBLIC_APP_URL` | `https://caterza-client.vercel.app` |
    | `NEXT_PUBLIC_API_URL` | `https://caterza-server.vercel.app` |
-   | `GEMINI_API_KEY` | your Gemini API key |
-   | `GEMINI_MODEL` | `gemini-3.8-flash` |
    | `CHATBOT_REQUIRE_AUTH` | `true` |
+
+   The client uses Stripe-hosted Checkout; do not add `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` or any server secret to this project. Configure Preview separately because its domain must also be allowed by the API server.
+
+   Configure `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_AI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast`, and `CHATBOT_REQUIRE_AUTH=true` in the separate `caterza-server` Vercel project. The Cloudflare credentials must not be added to this client project.
 
 3. Deploy from the dashboard or with the Vercel CLI:
 
@@ -167,7 +167,7 @@ The client is deployed as the Vercel project **caterza-client**.
 4. Verify after deployment:
    - `/`, `/packages`, `/terms`, `/privacy`, `/unauthorized`, `/register` return `200`.
    - An unknown URL returns a custom branded `404` page.
-   - `/api/chat` returns `401` when unauthenticated (with `CHATBOT_REQUIRE_AUTH=true`) and responds with Gemini output when called with a valid Caterza Bearer token.
+   - `/api/chat` returns `401` when unauthenticated (with `CHATBOT_REQUIRE_AUTH=true`) and responds with Cloudflare Workers AI output when called with a valid Caterza Bearer token.
    - Google OAuth and Stripe Checkout redirect back to the production client URLs.
 
 ## Related Documentation
