@@ -25,6 +25,7 @@ import { useAuthSession } from "@/lib/auth-session";
 import { fetchManagerEvents, updateManagerBookingStatus, type ManagerBooking, type ManagerEventQuery, type ManagerEventStats } from "@/lib/manager-dashboard-api";
 import { useRouter } from "next/navigation";
 import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
+import ManagerEventCalendar from "@/components/dashboard/manager-event-calendar";
 
 type EventTransition = "preparation" | "in_progress" | "completed";
 
@@ -142,6 +143,7 @@ export default function ManagerEvents() {
   const [updating, setUpdating] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<ManagerBooking | null>(null);
   const [pendingTransition, setPendingTransition] = useState<{ event: ManagerBooking; nextStatus: EventTransition } | null>(null);
+  const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
 
   useEffect(() => {
     let active = true;
@@ -223,11 +225,18 @@ export default function ManagerEvents() {
         <section className="px-5 py-6 lg:px-8 lg:py-8"><div><p className="text-[9px] font-bold uppercase tracking-[.15em] text-[#0d766a] dark:text-[#62c6a5]">Manager portal</p><h2 className="mt-1 text-2xl font-bold tracking-[-.04em] sm:text-3xl">Events</h2><p className="mt-2 text-[11px] text-[#78918c] dark:text-[#afd0c6]">Manage confirmed catering events and update their progress.</p></div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><StatCard label="Upcoming Events" value={stats.upcomingEvents} icon={CalendarDays} /><StatCard label="Preparation" value={stats.preparationEvents} icon={Play} tone="warning" /><StatCard label="In Progress" value={stats.inProgressEvents} icon={Play} /><StatCard label="Completed" value={stats.completedEvents} icon={CheckCircle2} tone="success" /></div>
           <section className="mt-6 rounded-xl border border-[#dce8e3] bg-white p-4 shadow-[0_8px_24px_rgba(20,91,89,.05)] dark:border-[#285951] dark:bg-[#103b37]"><div className="flex flex-wrap gap-2" role="tablist" aria-label="Event status filters">{eventTabs.map((tab) => <button key={tab.label} type="button" role="tab" aria-selected={filters.status === tab.value} onClick={() => updateFilter("status", tab.value || "")} className={`rounded-full border px-3 py-1.5 text-[9px] font-bold transition ${filters.status === tab.value ? "border-[#145b59] bg-[#145b59] text-white dark:border-[#62c6a5] dark:bg-[#62c6a5] dark:text-[#102625]" : "border-[#dce8e3] text-[#526d67] hover:border-[#62c6a5] dark:border-[#31544b] dark:text-[#b8d0c7]"}`}>{tab.label}</button>)}</div><div className="mt-4 grid gap-3 sm:grid-cols-[1.45fr_1fr_auto]"><label><span className={labelClass}>Search event</span><span className="flex h-9 items-center gap-2 rounded-lg border border-[#dce8e3] bg-[#f8fcfb] px-3 dark:border-[#285951] dark:bg-[#103b37]"><Search size={13} className="text-[#78918c]" /><input value={filters.search || ""} onChange={(event) => updateFilter("search", event.target.value)} className="min-w-0 flex-1 bg-transparent text-[10px] outline-none placeholder:text-[#9bb2ad] dark:text-[#eaf5f0]" placeholder="Customer name or booking ID..." /></span></label><label><span className={labelClass}>Event date</span><input type="date" value={filters.eventDate || ""} onChange={(event) => updateFilter("eventDate", event.target.value)} className={inputClass} /></label><button type="button" onClick={clearFilters} className="self-end rounded-lg border border-[#dce8e3] px-4 py-2.5 text-[9px] font-bold text-[#526d67] dark:border-[#31544b] dark:text-[#b8d0c7]">Clear</button></div></section>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78918c] dark:text-[#afd0c6]"><span>Showing {events.length} of {pagination.totalEvents} events</span><span>Page {pagination.currentPage} of {Math.max(pagination.totalPages, 1)}</span></div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#78918c] dark:text-[#afd0c6]">
+            <span>Showing {events.length} of {pagination.totalEvents} events</span>
+            <div className="flex rounded-lg border border-[#dce8e3] p-1 dark:border-[#31544b]" aria-label="Event view">
+              <button type="button" onClick={() => setViewMode("list")} className={`rounded-md px-3 py-1.5 font-bold ${viewMode === "list" ? "bg-[#145b59] text-white" : "text-[#526d67] dark:text-[#b8d0c7]"}`}>List</button>
+              <button type="button" onClick={() => setViewMode("calendar")} className={`rounded-md px-3 py-1.5 font-bold ${viewMode === "calendar" ? "bg-[#145b59] text-white" : "text-[#526d67] dark:text-[#b8d0c7]"}`}>Calendar</button>
+            </div>
+          </div>
           {error && <div className="mt-3 rounded-lg border border-[#efc7c7] bg-[#fff3f3] px-3 py-2 text-[10px] font-semibold text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2a9a9]">{error}</div>}
           {!error && isLoading && <div className="mt-4 rounded-xl border border-[#dce8e3] bg-white px-6 py-16 text-center dark:border-[#285951] dark:bg-[#103b37]"><p className="text-sm font-semibold">Loading events...</p></div>}
           {!error && !isLoading && events.length === 0 && <div className="mt-4 rounded-xl border border-dashed border-[#b9ddd3] bg-white px-6 py-16 text-center dark:border-[#39766c] dark:bg-[#103b37]"><CalendarDays size={24} className="mx-auto text-[#0d766a] dark:text-[#62c6a5]" /><p className="mt-3 text-sm font-bold">No events found</p><p className="mt-1 text-[11px] text-[#78918c] dark:text-[#afd0c6]">Confirmed events will appear here after a booking is accepted.</p></div>}
-          {!error && !isLoading && events.length > 0 && <div className="mt-4 grid gap-4 xl:grid-cols-2">{events.map((event) => <EventCard key={event._id} booking={event} updatingId={updating.startsWith(`${event._id}:`) ? "saving" : ""} onDetails={() => setSelectedEvent(event)} onTransition={(status) => void handleTransition(event, status)} />)}</div>}
+          {!error && !isLoading && events.length > 0 && viewMode === "calendar" && <div className="mt-4"><ManagerEventCalendar events={events} onSelect={setSelectedEvent} /></div>}
+          {!error && !isLoading && events.length > 0 && viewMode === "list" && <div className="mt-4 grid gap-4 xl:grid-cols-2">{events.map((event) => <EventCard key={event._id} booking={event} updatingId={updating.startsWith(`${event._id}:`) ? "saving" : ""} onDetails={() => setSelectedEvent(event)} onTransition={(status) => void handleTransition(event, status)} />)}</div>}
           <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={pagination.currentPage <= 1 || isLoading} onClick={() => setPage((current) => Math.max(current - 1, 1))} className="rounded-lg border border-[#c6ddd5] px-3 py-2 text-[10px] font-bold text-[#526d67] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#31544b] dark:text-[#b8d0c7]">Previous</button><button type="button" disabled={pagination.currentPage >= pagination.totalPages || isLoading} onClick={() => setPage((current) => current + 1)} className="rounded-lg bg-[#145b59] px-3 py-2 text-[10px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#1d665c]">Next</button></div>
         </section>
       </div>

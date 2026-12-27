@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Camera, ChefHat, ChevronRight, LockKeyhole, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { CalendarDays, Camera, ChefHat, ChevronRight, Heart, LockKeyhole, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -181,6 +181,7 @@ export default function CustomerProfile() {
           <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><ShieldCheck size={14} /> Dashboard <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><ChefHat size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/bookings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><CalendarDays size={14} /> My Bookings <ChevronRight className="ml-auto" size={13} /></Link>
+          <Link href="/dashboard/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><Heart size={14} /> My Wishlist <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><WalletCards size={14} /> Payment History <ChevronRight className="ml-auto" size={13} /></Link>
           <span className="flex items-center gap-3 rounded-lg bg-[#6656cf] px-3 py-2.5 text-white"><UsersRound size={14} /> My Profile</span>
         </nav>

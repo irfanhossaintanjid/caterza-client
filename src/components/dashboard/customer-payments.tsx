@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, ChefHat, ChevronDown, ChevronRight, Filter, Menu, Moon, Search, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { CalendarDays, CheckCircle2, ChefHat, ChevronDown, ChevronRight, Download, Filter, Menu, Moon, Search, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -8,7 +8,8 @@ import BrandLogo from "@/components/shared/brand-logo";
 import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchCustomerPayments, type CustomerPayment, type CustomerPaymentsPagination, type CustomerPaymentStats, type CustomerPaymentsResponse } from "@/lib/customer-payments-api";
-import { getUserFacingError, showError } from "@/lib/notifications/toast";
+import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
+import { API_BASE_URL, authenticatedFetch, readApiError } from "@/lib/authenticated-api";
 
 const pageSize = 8;
 
@@ -57,12 +58,46 @@ function SelectField({ label, value, onChange, children }: { label: string; valu
   return <label className="relative block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[.06em] text-[#78918c] dark:text-[#a9c9c0]">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full appearance-none rounded-lg border border-[#e2efeb] bg-[#f8fcfb] px-3 pr-8 text-[10px] outline-none transition focus:border-[#72cbb0] dark:border-[#285951] dark:bg-[#0d3935] dark:text-[#e4fff7]">{children}</select><ChevronDown size={13} className="pointer-events-none absolute right-3 bottom-3 text-[#0b766a]" /></label>;
 }
 
+async function downloadReceipt(paymentId: string, transactionId: string) {
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/api/customer/payments/${encodeURIComponent(paymentId)}/receipt`, {
+      credentials: "include",
+    });
+    if (!response.ok) {
+      throw new Error(await readApiError(response, "Unable to download this payment receipt."));
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `Caterza-Receipt-${transactionId.replace(/[^A-Za-z0-9_-]/g, "") || paymentId}.pdf`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    showSuccess("Payment receipt downloaded.");
+  } catch (requestError) {
+    showError(requestError instanceof Error ? requestError.message : "Unable to download this payment receipt.");
+  }
+}
+
 function PaymentRow({ payment }: { payment: CustomerPayment }) {
-  return <tr className="border-t border-[#edf3f1] align-middle dark:border-[#285951]"><td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">#{payment.transactionId}</td><td className="px-3 py-3.5 font-semibold text-[#0d766a] dark:text-[#9de5cc]">#{payment.bookingNumber}</td><td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">{payment.packageName}</td><td className="px-3 py-3.5 text-[#56756e]">{formatPaymentDate(payment.paymentDate)}</td><td className="px-3 py-3.5 text-[#56756e]">{payment.paymentMethod}</td><td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">{formatMoney(payment.amount)}</td><td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(payment.status)}`}>{statusLabel(payment.status)}</span></td><td className="px-3 py-3.5"><Link href={`/dashboard/bookings/${payment.bookingId}`} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link></td></tr>;
+  const canDownload = ["paid", "refunded"].includes(payment.status);
+  return <tr className="border-t border-[#edf3f1] align-middle dark:border-[#285951]">
+    <td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">#{payment.transactionId}</td>
+    <td className="px-3 py-3.5 font-semibold text-[#0d766a] dark:text-[#9de5cc]">#{payment.bookingNumber}</td>
+    <td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">{payment.packageName}</td>
+    <td className="px-3 py-3.5 text-[#56756e]">{formatPaymentDate(payment.paymentDate)}</td>
+    <td className="px-3 py-3.5 text-[#56756e]">{payment.paymentMethod}</td>
+    <td className="px-3 py-3.5 font-semibold text-[#173f3a] dark:text-white">{formatMoney(payment.amount)}</td>
+    <td className="px-3 py-3.5"><span className={`inline-flex rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(payment.status)}`}>{statusLabel(payment.status)}</span></td>
+    <td className="px-3 py-3.5"><div className="flex gap-2"><Link href={`/dashboard/bookings/${payment.bookingId}`} className="rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] transition hover:bg-[#dff5ed] dark:bg-[#1d665c] dark:text-[#a9ead5]">View</Link>{canDownload && <button type="button" onClick={() => void downloadReceipt(payment._id, payment.transactionId)} className="inline-flex items-center gap-1 rounded-lg border border-[#b9ddd3] px-2.5 py-2 text-[9px] font-bold text-[#267267] dark:border-[#39766c] dark:text-[#9de5cc]"><Download size={11} /> Receipt</button>}</div></td>
+  </tr>;
 }
 
 function PaymentCard({ payment }: { payment: CustomerPayment }) {
-  return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold text-[#0d766a] dark:text-[#9de5cc]">#{payment.transactionId}</p><p className="mt-1 text-[11px] font-bold">{payment.packageName}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(payment.status)}`}>{statusLabel(payment.status)}</span></div><div className="mt-3 grid grid-cols-2 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Booking</strong>#{payment.bookingNumber}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Date</strong>{formatPaymentDate(payment.paymentDate)}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Method</strong>{payment.paymentMethod}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(payment.amount)}</span></div><Link href={`/dashboard/bookings/${payment.bookingId}`} className="mt-3 inline-flex rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link></article>;
+  const canDownload = ["paid", "refunded"].includes(payment.status);
+  return <article className="rounded-xl border border-[#dce8e3] bg-white p-3 dark:border-[#285951] dark:bg-[#16443f]"><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold text-[#0d766a] dark:text-[#9de5cc]">#{payment.transactionId}</p><p className="mt-1 text-[11px] font-bold">{payment.packageName}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[8px] font-bold ${statusClass(payment.status)}`}>{statusLabel(payment.status)}</span></div><div className="mt-3 grid grid-cols-2 gap-2 text-[9px] text-[#718f89] dark:text-[#afd0c6]"><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Booking</strong>#{payment.bookingNumber}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Date</strong>{formatPaymentDate(payment.paymentDate)}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Method</strong>{payment.paymentMethod}</span><span><strong className="block text-[8px] uppercase tracking-wide text-[#9ab1ac]">Amount</strong>{formatMoney(payment.amount)}</span></div><div className="mt-3 flex gap-2"><Link href={`/dashboard/bookings/${payment.bookingId}`} className="inline-flex rounded-lg bg-[#eff8f5] px-2.5 py-2 text-[9px] font-bold text-[#0d766a] dark:bg-[#1d665c] dark:text-[#a9ead5]">View details</Link>{canDownload && <button type="button" onClick={() => void downloadReceipt(payment._id, payment.transactionId)} className="inline-flex items-center gap-1 rounded-lg border border-[#b9ddd3] px-2.5 py-2 text-[9px] font-bold text-[#267267] dark:border-[#39766c] dark:text-[#9de5cc]"><Download size={11} /> Receipt</button>}</div></article>;
 }
 
 export default function CustomerPayments() {

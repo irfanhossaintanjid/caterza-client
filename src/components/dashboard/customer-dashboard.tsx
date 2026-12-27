@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CalendarDays, CheckCircle2, ChefHat, ChevronRight, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { Bell, CalendarDays, CheckCircle2, ChefHat, ChevronRight, Heart, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -190,6 +190,7 @@ export default function CustomerDashboard() {
           <a href="#overview" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><ShieldCheck size={14} /> Dashboard</a>
           <Link href="/dashboard/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><ChefHat size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/bookings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><CalendarDays size={14} /> My Bookings <ChevronRight className="ml-auto" size={13} /></Link>
+          <Link href="/dashboard/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Heart size={14} /> My Wishlist <ChevronRight className="ml-auto" size={13} /></Link>
           <a href="#notifications" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Bell size={14} /> Notifications {unreadCount > 0 ? <span className="ml-auto rounded-full bg-[#145b59] px-2 py-0.5 text-[8px] font-bold text-white dark:bg-[#62c6a5] dark:text-[#102625]">{unreadCount}</span> : <ChevronRight className="ml-auto" size={13} />}</a>
           <Link href="/dashboard/payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><WalletCards size={14} /> Payment History <ChevronRight className="ml-auto" size={13} /></Link>
           <Link href="/dashboard/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><UsersRound size={14} /> My Profile <ChevronRight className="ml-auto" size={13} /></Link>

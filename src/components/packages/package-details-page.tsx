@@ -3,12 +3,16 @@
 /* Package, menu, and business images are runtime URLs and are intentionally rendered without Next image optimization. */
 /* eslint-disable @next/next/no-img-element */
 
-import { Building2, CalendarDays, CheckCircle2, ChevronRight, Mail, MapPin, Phone, Star, UsersRound } from "lucide-react/dist/cjs/lucide-react.js";
+import { Building2, CalendarDays, CheckCircle2, ChevronRight, Heart, Mail, MapPin, Phone, Star, UsersRound } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import SiteFooter from "@/components/shared/site-footer";
 import SiteHeader from "@/components/shared/site-header";
 import { type CatalogPackage, fetchPackageById } from "@/lib/catalog-api";
+import { useAuthSession } from "@/lib/auth-session";
+import { addWishlistPackage, fetchWishlist, removeWishlistPackage } from "@/lib/customer-wishlist-api";
+import { showError, showSuccess, showWarning } from "@/lib/notifications/toast";
 
 const fallbackImage = "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1200&q=85";
 
@@ -29,10 +33,14 @@ function RatingStars({ rating }: { rating: number }) {
 }
 
 export default function PackageDetailsPage({ id }: { id: string }) {
+  const { user } = useAuthSession();
+  const router = useRouter();
   const [dark, setDark] = useState(false);
   const [packageItem, setPackageItem] = useState<CatalogPackage | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isSaved, setIsSaved] = useState(false);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -42,6 +50,53 @@ export default function PackageDetailsPage({ id }: { id: string }) {
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
   }, [id]);
+
+  useEffect(() => {
+    if (!user || user.role !== "customer") {
+      return;
+    }
+
+    let active = true;
+    fetchWishlist()
+      .then((response) => {
+        if (active) setIsSaved(response.packageIds.includes(id));
+      })
+      .catch(() => {
+        if (active) setIsSaved(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, user]);
+
+  async function toggleWishlist() {
+    if (!user) {
+      showWarning("Sign in to save this package to your wishlist.");
+      router.push(`/login?redirect=${encodeURIComponent(`/packages/${id}`)}`);
+      return;
+    }
+    if (user.role !== "customer") {
+      showWarning("Wishlist is available for customer accounts.");
+      return;
+    }
+
+    setWishlistLoading(true);
+    try {
+      if (isSaved) {
+        await removeWishlistPackage(id);
+        setIsSaved(false);
+        showSuccess("Package removed from your wishlist.");
+      } else {
+        const response = await addWishlistPackage(id);
+        setIsSaved(true);
+        showSuccess(response.alreadyExists ? "Package is already in your wishlist." : "Package added to your wishlist.");
+      }
+    } catch (requestError) {
+      showError(requestError instanceof Error ? requestError.message : "Unable to update your wishlist.");
+    } finally {
+      setWishlistLoading(false);
+    }
+  }
 
   const manager = packageItem?.manager || null;
   const reviews = packageItem?.reviews || [];
@@ -95,7 +150,20 @@ export default function PackageDetailsPage({ id }: { id: string }) {
                   </div>
                 ) : null}
 
-                <Link href={`/dashboard/customer/bookings/new?packageId=${encodeURIComponent(packageItem._id)}`} className="caterza-button-primary mt-8">Book this package <ChevronRight size={15} /></Link>
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Link href={`/dashboard/customer/bookings/new?packageId=${encodeURIComponent(packageItem._id)}`} className="caterza-button-primary">Book this package <ChevronRight size={15} /></Link>
+                  <button
+                    type="button"
+                    onClick={() => void toggleWishlist()}
+                    disabled={wishlistLoading}
+                    className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-3 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${isSaved
+                      ? "border-[#efc7c7] bg-[#fff3f3] text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2a9a9]"
+                      : "border-[#dce8e3] bg-white text-[#145b59] hover:border-[#62c6a5] dark:border-[#31544b] dark:bg-[#1a3c3a] dark:text-[#62c6a5]"}`}
+                  >
+                    <Heart size={15} fill={isSaved ? "currentColor" : "none"} />
+                    {wishlistLoading ? "Saving..." : isSaved ? "Remove from Wishlist" : "Save to Wishlist"}
+                  </button>
+                </div>
               </div>
             </div>
 
