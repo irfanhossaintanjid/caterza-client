@@ -1,6 +1,6 @@
 "use client";
 
-import { ChefHat, MessageCircle, Sparkles, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { ChefHat, MessageCircle, RotateCcw, Sparkles, X } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChatInput } from "@/components/chatbot/chat-input";
@@ -8,7 +8,7 @@ import { ChatMessage } from "@/components/chatbot/chat-message";
 import { PackageRecommendation } from "@/components/chatbot/package-recommendation";
 import { SuggestedQuestions } from "@/components/chatbot/suggested-questions";
 import { authenticatedFetch } from "@/lib/authenticated-api";
-import { getUserFacingError, showError } from "@/lib/notifications/toast";
+import { getUserFacingError } from "@/lib/notifications/toast";
 import type { ChatApiResponse, ChatMessage as ChatMessageType, ChatRecommendation } from "@/types/chatbot";
 
 const welcomeMessage: ChatMessageType = {
@@ -31,6 +31,9 @@ export default function CaterzaAIAssistant() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [lastFailedMessage, setLastFailedMessage] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inFlightRef = useRef(false);
+  const messagesRef = useRef<ChatMessageType[]>([welcomeMessage]);
+  const lastRequestMessagesRef = useRef<ChatMessageType[]>([welcomeMessage]);
 
   useEffect(() => {
     const openAssistant = () => setIsOpen(true);
@@ -42,12 +45,24 @@ export default function CaterzaAIAssistant() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, isLoading, recommendations]);
 
-  async function sendMessage(content: string) {
-    const trimmedContent = content.trim();
-    if (!trimmedContent || isLoading) return;
-
-    const nextMessages = [...messages, createMessage("user", trimmedContent)];
+  function replaceMessages(nextMessages: ChatMessageType[]) {
+    messagesRef.current = nextMessages;
     setMessages(nextMessages);
+  }
+
+  async function sendMessage(content: string, isRetry = false) {
+    const trimmedContent = content.trim();
+    if (!trimmedContent || inFlightRef.current) return;
+
+    inFlightRef.current = true;
+    let nextMessages: ChatMessageType[];
+    if (isRetry) {
+      nextMessages = lastRequestMessagesRef.current;
+    } else {
+      nextMessages = [...messagesRef.current, createMessage("user", trimmedContent)];
+      replaceMessages(nextMessages);
+    }
+    lastRequestMessagesRef.current = nextMessages;
     setInput("");
     setError(null);
     setNeedsSignIn(false);
@@ -83,21 +98,23 @@ export default function CaterzaAIAssistant() {
       }
 
       const result = payload as ChatApiResponse;
-      setMessages((current) => [...current, createMessage("assistant", result.message)]);
+      replaceMessages([...messagesRef.current, createMessage("assistant", result.message)]);
       setRecommendations(result.recommendations || []);
       setPackageDataWarning(result.packageDataWarning);
     } catch (requestError) {
       setLastFailedMessage(trimmedContent);
       const message = getUserFacingError(requestError, "Unable to reach Caterza AI Assistant.");
       setError(message);
-      showError(message);
     } finally {
+      inFlightRef.current = false;
       setIsLoading(false);
     }
   }
 
   function clearConversation() {
-    setMessages([welcomeMessage]);
+    if (inFlightRef.current) return;
+    replaceMessages([welcomeMessage]);
+    lastRequestMessagesRef.current = [welcomeMessage];
     setRecommendations([]);
     setPackageDataWarning(undefined);
     setInput("");
@@ -124,10 +141,10 @@ export default function CaterzaAIAssistant() {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={clearConversation} aria-label="Clear conversation" className="rounded-lg p-2 text-[#d8f8eb] transition hover:bg-white/10 hover:text-white">
-                <X size={15} aria-hidden="true" />
+              <button type="button" onClick={clearConversation} disabled={isLoading} aria-label="Clear conversation" title="Clear conversation" className="rounded-lg p-2 text-[#d8f8eb] transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
+                <RotateCcw size={15} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => setIsOpen(false)} aria-label="Close Caterza AI Assistant" className="rounded-lg p-2 text-[#d8f8eb] transition hover:bg-white/10 hover:text-white">
+              <button type="button" onClick={() => setIsOpen(false)} aria-label="Minimize Caterza AI Assistant" title="Minimize" className="rounded-lg p-2 text-[#d8f8eb] transition hover:bg-white/10 hover:text-white">
                 <X size={17} aria-hidden="true" />
               </button>
             </div>
@@ -151,7 +168,7 @@ export default function CaterzaAIAssistant() {
             {error && (
               <div role="alert" className="rounded-xl border border-[#efc7c7] bg-[#fff3f3] px-3 py-2.5 text-[11px] text-[#a44747] dark:border-[#754646] dark:bg-[#3d2424] dark:text-[#f2a9a9]">
                 <p>{error}</p>
-                {needsSignIn ? <Link href="/login" className="mt-2 inline-block font-bold underline">Sign in to continue</Link> : lastFailedMessage && <button type="button" onClick={() => void sendMessage(lastFailedMessage)} className="mt-2 font-bold underline">Try again</button>}
+                {needsSignIn ? <Link href="/login" className="mt-2 inline-block font-bold underline">Sign in to continue</Link> : lastFailedMessage && <button type="button" onClick={() => void sendMessage(lastFailedMessage, true)} disabled={isLoading} className="mt-2 font-bold underline disabled:cursor-not-allowed disabled:opacity-50">Try again</button>}
               </div>
             )}
           </div>

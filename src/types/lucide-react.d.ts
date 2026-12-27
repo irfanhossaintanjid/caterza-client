@@ -13,12 +13,15 @@ declare module "lucide-react/dist/cjs/lucide-react.js" {
   export const ChefHat: ComponentType<LucideProps>;
   export const ClipboardList: ComponentType<LucideProps>;
   export const ChevronDown: ComponentType<LucideProps>;
+  export const ChevronLeft: ComponentType<LucideProps>;
   export const ChevronRight: ComponentType<LucideProps>;
+  export const Download: ComponentType<LucideProps>;
   export const CreditCard: ComponentType<LucideProps>;
   export const DollarSign: ComponentType<LucideProps>;
   export const Edit3: ComponentType<LucideProps>;
   export const Eye: ComponentType<LucideProps>;
   export const Filter: ComponentType<LucideProps>;
+  export const Heart: ComponentType<LucideProps>;
   export const HeartHandshake: ComponentType<LucideProps>;
   export const Leaf: ComponentType<LucideProps>;
   export const LayoutDashboard: ComponentType<LucideProps>;
@@ -35,6 +38,7 @@ declare module "lucide-react/dist/cjs/lucide-react.js" {
   export const Play: ComponentType<LucideProps>;
   export const Quote: ComponentType<LucideProps>;
   export const RefreshCw: ComponentType<LucideProps>;
+  export const RotateCcw: ComponentType<LucideProps>;
   export const Search: ComponentType<LucideProps>;
   export const ShieldCheck: ComponentType<LucideProps>;
   export const Sparkles: ComponentType<LucideProps>;
