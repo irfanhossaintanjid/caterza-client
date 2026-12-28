@@ -28,6 +28,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { user, isLoading: isSessionLoading } = useAuthSession();
   const handledGoogleCallback = useRef(false);
+  const googleRequestInFlight = useRef(false);
   const [dark, setDark] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -39,6 +40,11 @@ export default function RegisterPage() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  function displayError(message: string) {
+    setError(message);
+    showError(message);
+  }
 
   useEffect(() => {
     if (handledGoogleCallback.current) return;
@@ -64,17 +70,15 @@ export default function RegisterPage() {
     router.replace(destination);
   }, [isSessionLoading, router, user]);
 
-  function displayError(message: string) {
-    setError(message);
-    showError(message);
-  }
-
   async function handleGoogleSignUp() {
+    if (googleRequestInFlight.current) return;
+    googleRequestInFlight.current = true;
     setError("");
     setSuccess("");
 
     if (!termsAccepted) {
       displayError("Accept the Terms of Service and Privacy Policy to continue with Google.");
+      googleRequestInFlight.current = false;
       return;
     }
 
@@ -112,6 +116,7 @@ export default function RegisterPage() {
       setError(message);
       showError(message);
       setIsGoogleSubmitting(false);
+      googleRequestInFlight.current = false;
     }
   }
 
@@ -176,14 +181,11 @@ export default function RegisterPage() {
         throw new Error(backendMessage);
       }
 
-      const message = "Account created successfully. Redirecting you to sign in...";
-      setSuccess(message);
+      setSuccess("Account created successfully. Redirecting you to sign in...");
       showSuccess("Account created successfully.");
       window.setTimeout(() => router.push("/login?registered=1"), 900);
     } catch (registrationError) {
-      const message = getUserFacingError(registrationError, "Unable to create your account.");
-      setError(message);
-      showError(message);
+      displayError(getUserFacingError(registrationError, "Unable to create your account."));
     } finally {
       setIsSubmitting(false);
     }

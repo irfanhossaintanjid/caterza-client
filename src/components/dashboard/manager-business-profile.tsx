@@ -97,11 +97,7 @@ export default function ManagerBusinessProfile() {
       setProfile(data);
       setForm(emptyForm(data));
     }).catch((requestError: unknown) => {
-      if (active) {
-        const message = getUserFacingError(requestError, "Unable to load the business profile.");
-        setError(message);
-        showError(message);
-      }
+      if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load the business profile.");
     }).finally(() => {
       if (active) setIsLoading(false);
     });
@@ -150,7 +146,6 @@ export default function ManagerBusinessProfile() {
     setError("");
     try {
       updateField("businessImage", await uploadManagerProfileImage(file));
-      showSuccess("Business image uploaded successfully.");
     } catch (uploadError: unknown) {
       const message = getUserFacingError(uploadError, "Business image upload failed. Please try again.");
       setError(message);

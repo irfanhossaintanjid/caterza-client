@@ -87,11 +87,7 @@ export default function CustomerProfile() {
         });
       })
       .catch((requestError: unknown) => {
-        if (active) {
-          const message = getUserFacingError(requestError, "Unable to load your profile.");
-          setError(message);
-          showError(message);
-        }
+        if (active) setError(requestError instanceof Error ? requestError.message : "Unable to load your profile.");
       })
       .finally(() => {
         if (active) setIsLoading(false);

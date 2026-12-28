@@ -20,6 +20,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { user, isLoading: isSessionLoading } = useAuthSession();
   const handledGoogleCallback = useRef(false);
+  const googleRequestInFlight = useRef(false);
   const [dark, setDark] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState("");
@@ -65,6 +66,8 @@ export default function LoginPage() {
   }
 
   async function handleGoogleSignIn() {
+    if (googleRequestInFlight.current) return;
+    googleRequestInFlight.current = true;
     setNotice("");
     setError("");
     setIsGoogleSubmitting(true);
@@ -97,6 +100,7 @@ export default function LoginPage() {
       setError(message);
       showError(message);
       setIsGoogleSubmitting(false);
+      googleRequestInFlight.current = false;
     }
   }
 

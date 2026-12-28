@@ -90,10 +90,10 @@ export function useAuthSession() {
       clearAuthenticatedToken();
       setUser(null);
       showSuccess("Signed out successfully.");
-    } catch (signOutError) {
-      const message = getUserFacingError(signOutError, "Unable to sign out. Please try again.");
+    } catch (error) {
+      const message = getUserFacingError(error, "Unable to sign out. Please try again.");
       showError(message);
-      throw signOutError;
+      throw new Error(message);
     }
   }, []);
 

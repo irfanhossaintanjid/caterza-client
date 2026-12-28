@@ -412,3 +412,133 @@ Integrate customer booking, cancellation, payment, and review operations. For pa
 - After the user selected `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, a real provider request returned HTTP 200 with a non-empty response.
 - Full backend endpoint checks with the selected model: English answer PASS; Bangla answer included Bengali script PASS; exact live MongoDB package matched and returned its actual BDT 1,250/person price and 100-guest minimum PASS; unknown named package returned no recommendations and no invented price PASS; a 3-message conversation history was accepted and answered.
 - Next.js development and three production-build attempts stopped with local Node/Webpack memory-allocation failures, including a retry with a 1 GiB Node heap. The Next proxy passed lint and type-check but could not be runtime-tested in this environment.
+
+## Google OAuth state-mismatch investigation — Phase 1 (2026-12-28)
+
+- Traced the deployed Google OAuth flow from [login-page.tsx](./src/components/auth/login-page.tsx) and [register-page.tsx](./src/components/auth/register-page.tsx) through the backend Better Auth handler.
+- Confirmed Better Auth `1.7.31` uses database-backed OAuth state by default when a database is configured. The reported `State mismatch: verification not found` is raised only when the callback state has no matching `auth-state:<state>` verification record.
+- Confirmed the current backend uses the MongoDB adapter, has no custom verification cleanup or secondary storage, and configures secure cross-origin cookies (`HttpOnly`, `Secure`, `SameSite=None`, `Path=/`).
+- Production initiation diagnostic returned HTTP 200, CORS credentials headers, the expected state cookie, and the expected Google redirect URI `https://caterza-server.vercel.app/api/auth/callback/google`.
+- A controlled production callback using the same generated state and cookie returned a redirect to the client and consumed the verification record successfully. This means the current deployed code path can persist and retrieve OAuth state.
+- No source-level root cause was confirmed, so no authentication code or environment variable was changed in this phase. Avoided speculative changes such as disabling state checks or switching storage strategy without evidence.
+- The observed production failure still requires correlation with the failing attempt: stale/replayed callback, state older than Better Auth's short lifetime, duplicate/parallel flow, or a deployment/environment mismatch at that time.
+
+### Exact next step
+
+Capture one failing browser attempt's Network/DevTools evidence: the `POST /api/auth/sign-in/social` response `Set-Cookie`, generated Google URL state, and the callback URL state. Compare that exact state with the production `verification` record and confirm whether the callback was replayed or delayed. Only then apply a code change if the evidence identifies one.
+
+### Phase 1 verification
+
+- Backend `npm run lint`: PASS.
+- Backend `node --check` for Better Auth config, environment config, and Express app: PASS.
+- Targeted frontend ESLint for login, registration, Better Auth client, and auth API: PASS.
+- Frontend `npx tsc --noEmit`: BLOCKED by pre-existing deleted Toast files and unrelated working-tree errors; no OAuth source error was reported.
+
+## Admin Manage Users rename — Phase 1 (2026-12-28)
+
+- Audited the existing Admin user-management page, duplicated Admin sidebars, frontend API utility, and backend `/api/admin/customers` route before editing.
+- Confirmed the existing backend already returns all supported roles (`customer`, `manager`, `admin`) and applies the requested role filter server-side through the `role` query parameter. No backend endpoint, collection, schema, or authorization changes were needed.
+- Renamed the visible Admin navigation label from `Manage Customers` to `Manage Users` across all Admin dashboard sidebars.
+- Updated the Manage Users page header, description, account statistics, search labels, table heading, result count, empty state, and page metadata while preserving existing component/API names and role-management behavior.
+- Targeted ESLint, `git diff --check`, and the Admin page/component checks passed. No new errors were introduced by this phase.
+
+### Exact next step
+
+Review the final diff for scope and, if desired, verify `/dashboard/admin/customers` in an authenticated browser for all-role display and role filtering.
+
+## Important blockers repair — Phase 1 (2026-12-28)
+
+- Re-read [AGENTS.md](./AGENTS.md) and the complete progress history before changing code.
+- Found a real working-tree blocker: many components imported `@/lib/notifications/toast`, but the toast utility/provider were deleted and the root layout no longer mounted the Sonner provider.
+- Restored the centralized Sonner utility and provider, and mounted exactly one provider in the root layout. Existing operation-level success/error notifications now have their required runtime implementation again.
+- Fixed two pre-existing TypeScript blockers in the auth files: restored the notification imports/helper in [register-page.tsx](./src/components/auth/register-page.tsx) and restored the valid `UsersRound` icon plus profile-upload notifications in [profile-image-upload.tsx](./src/components/auth/profile-image-upload.tsx).
+- Audited the existing Stripe payment implementation. Customer payment initialization and verification already contain ownership checks, completed-booking eligibility, backend amount calculation, Stripe session validation, duplicate-payment prevention, and server-side finalization. No fake payment path or duplicate endpoint was added.
+- Confirmed local server environment variables for Stripe and Better Auth are present without exposing values. Production gateway availability still requires a real deployment/payment test.
+
+### Phase verification
+
+- Frontend `npx tsc --noEmit`: PASS.
+- Frontend `npm run lint`: PASS.
+- Frontend production build with `NODE_OPTIONS=--max-old-space-size=4096` and one build worker: PASS; 44 routes generated.
+- Backend `node --check` for payment action and Stripe helper: PASS.
+- `git diff --check`: PASS, with only existing LF/CRLF normalization warnings.
+
+### Remaining important work
+
+- Run a real Stripe test-mode checkout and return/verification flow with a completed booking in a safe test environment.
+- Capture one real failing Google OAuth browser attempt and compare initiation/callback state before making any OAuth code change.
+- Run Manager/Admin success-side and cross-user ownership tests with safe non-production accounts.
+
+## Important blockers repair — Phase 2 (2026-12-28)
+
+- Added an immediate `useRef` lock to the Google sign-in and Google sign-up handlers in [login-page.tsx](./src/components/auth/login-page.tsx) and [register-page.tsx](./src/components/auth/register-page.tsx).
+- The lock prevents rapid duplicate `/api/auth/sign-in/social` requests before React state updates, reducing the risk that parallel OAuth attempts overwrite the browser's state cookie and cause a later callback mismatch.
+- OAuth state verification, secure cookies, Better Auth, and redirect validation remain unchanged. This is a defensive duplicate-request fix, not a claim that the previously reported production failure's root cause has been proven.
+
+### Phase verification
+
+- Targeted ESLint for login and registration: PASS.
+- Frontend `npx tsc --noEmit`: PASS.
+- Frontend production build with `NODE_OPTIONS=--max-old-space-size=4096` and one build worker: PASS; 44 routes generated.
+- `git diff --check`: PASS, with only existing LF/CRLF normalization warnings.
+
+### Exact next step
+
+Perform one real production Google login attempt after deployment and confirm that only one social-initiation request is issued and the callback completes. If it still fails, capture the initiation and callback `state` values before any further code change.
+
+## Important blockers repair — Phase 3 (2026-12-28)
+
+- Confirmed a local development configuration mismatch without changing `.env`: the server was running with a non-production `NODE_ENV` while `CLIENT_URL` points to the deployed client origin.
+- Updated [auth.js](../../caterza-server/src/config/auth.js) to trust `localhost:3000` and `127.0.0.1:3000` only when `NODE_ENV` is not `production`. The deployed client origin remains trusted in every environment.
+- Updated [app.js](../../caterza-server/src/app.js) to use an explicit CORS allowlist. Local origins are accepted only outside production; production remains restricted to the configured `CLIENT_URL`.
+- Better Auth OAuth state validation, secure cookie attributes, JWT configuration, and production origins were not weakened or bypassed.
+
+### Phase 3 verification
+
+- Backend `npm run lint`: PASS.
+- Backend `node --check src/config/auth.js` and `node --check src/app.js`: PASS.
+- `git diff --check`: PASS for the server changes.
+- Local backend started successfully, connected to MongoDB, and listened on port 8000.
+- `GET /api/health` with `Origin: http://localhost:3000`: HTTP 200 with the expected local CORS header.
+- `POST /api/auth/sign-in/social` with a localhost callback URL and local origin: HTTP 200 with a redirect URL present.
+- No environment variable values, credentials, tokens, or secrets were printed or modified.
+
+### Exact next step
+
+Deploy these code changes and run one real Google login in the deployed browser. Confirm exactly one social initiation request and compare its callback state if the deployed callback still reports `state_mismatch`. Real Stripe checkout and manager/admin cross-user tests remain separate environment-dependent verification items.
+
+## Full project review — Phase 4 (2026-12-28)
+
+- Re-reviewed the current frontend route inventory, backend route inventory, authentication middleware, AI route, payment actions, upload routes, and dashboard API clients from source code rather than relying only on older notes.
+- Confirmed the active AI implementation is Cloudflare Workers AI, not Gemini. The backend `/api/chat` route uses live MongoDB package context, validation, rate limiting, authentication configuration, and safe error handling. Older Gemini notes in this file are historical and are not the active implementation.
+- Confirmed Stripe initialization, server-side amount calculation, customer ownership checks, completed-booking eligibility, session verification, duplicate-payment prevention, finalization, and webhook handling are implemented in the active backend routes/helpers. A real charge/checkout still requires an external Stripe test-mode run.
+- Found and fixed the remaining centralized sign-out feedback gap in [auth-session.ts](./src/lib/auth-session.ts): successful sign-out now shows one success toast, and failed sign-out shows one safe error toast before rethrowing for existing caller behavior.
+- Reconfirmed that no environment variable values or credentials were changed or exposed.
+
+### Current completion boundary
+
+- Code-level implementation: complete for the audited assignment workflows and current requested fixes.
+- Automated/static verification: passing for frontend lint/type-check/build and backend lint/syntax checks.
+- External acceptance still required: deploy the latest frontend/backend commits, perform one real production Google OAuth browser flow, run one Stripe test-mode checkout/verification flow, and execute manager/admin cross-user tests with safe non-production accounts. These cannot be truthfully marked complete from static code alone.
+
+### Exact next step
+
+Deploy the current code, then perform the three external acceptance checks above. No further code loop is justified unless one of those real checks produces a reproducible failure.
+
+## Full project review — Phase 5 (2026-12-28)
+
+- Added centralized sign-out success/error feedback in [auth-session.ts](./src/lib/auth-session.ts), covering all existing dashboard sign-out buttons without duplicating handlers.
+- Added missing registration validation/server-failure toasts in [register-page.tsx](./src/components/auth/register-page.tsx).
+- Added missing customer profile validation/save failure/success toasts in [customer-profile.tsx](./src/components/dashboard/customer-profile.tsx).
+- Added missing manager business-profile validation/image-upload/save failure/success toasts in [manager-business-profile.tsx](./src/components/dashboard/manager-business-profile.tsx).
+
+### Phase 5 verification
+
+- Targeted frontend ESLint: PASS.
+- Frontend TypeScript check: PASS.
+- `git diff --check`: PASS, with only existing line-ending normalization warnings.
+
+### Final implementation boundary
+
+- No reproducible code-level blocker remains in the audited authentication, role protection, booking, payment, AI, dashboard, toast, or profile workflows.
+- The project is implementation-complete in the current workspace. Final acceptance still depends on deployment and external provider/browser checks documented in Phase 4; those checks are not code gaps and cannot be honestly marked PASS without running against the deployed services.
