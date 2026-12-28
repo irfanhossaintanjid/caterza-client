@@ -14,6 +14,12 @@ const navigation = [
   { href: "/contact", label: "Contact Us" },
 ];
 
+const dashboardRoutes = {
+  admin: "/dashboard/admin",
+  manager: "/dashboard/manager",
+  customer: "/dashboard/customer",
+} as const;
+
 function Logo({ inverse = false }: { inverse?: boolean }) {
   return <BrandLogo dark={inverse} priority />;
 }
@@ -39,17 +45,27 @@ function getDisplayName(user: AuthUser) {
 }
 
 function getDashboardLink(user: AuthUser) {
-  const role = user.role?.trim().toLowerCase();
+  const href = getDashboardHref(user.role);
+  if (!href) return null;
 
-  if (role === "admin") {
-    return { href: "/dashboard/admin", label: "Admin Dashboard" };
-  }
+  return { href, label: `${getRoleLabel(user.role)} Dashboard` };
+}
 
-  if (role === "manager") {
-    return { href: "/dashboard/manager", label: "Manager Dashboard" };
-  }
+function getDashboardHref(role: AuthUser["role"]) {
+  const normalizedRole = role?.trim().toLowerCase();
+  if (!normalizedRole || !(normalizedRole in dashboardRoutes)) return null;
 
-  return { href: "/dashboard/customer", label: "Customer Dashboard" };
+  return dashboardRoutes[normalizedRole as keyof typeof dashboardRoutes];
+}
+
+function desktopNavigationClass(active: boolean) {
+  return active
+    ? "border-b-2 border-[#145b59] pb-1 font-bold text-[#145b59] dark:border-[#62c6a5] dark:text-[#62c6a5]"
+    : "transition hover:text-[#145b59] dark:hover:text-[#62c6a5]";
+}
+
+function mobileNavigationClass(active: boolean) {
+  return active ? "font-bold text-[#145b59] dark:text-[#62c6a5]" : "";
 }
 
 function UserAvatar({ user }: { user: AuthUser }) {
@@ -91,7 +107,7 @@ function UserAccountControl({ user, onSignOut, signingOut, mobile = false }: { u
       {accountOpen && <div className={mobile ? "mt-2 rounded-xl border border-[#d7ebe5] bg-white p-3 dark:border-[#2d625b] dark:bg-[#16433f]" : "absolute right-0 top-[calc(100%+8px)] z-30 w-56 rounded-xl border border-[#d7ebe5] bg-white p-3 shadow-[0_12px_30px_rgba(20,91,89,.14)] dark:border-[#2d625b] dark:bg-[#16433f]"}>
         <p className="truncate text-[11px] font-semibold text-[#173f3a] dark:text-[#e4fff7]">{user.email || "Authenticated user"}</p>
         <p className="mt-1 text-[10px] text-[#718f89] dark:text-[#b5d7ce]">Signed in as {roleLabel}</p>
-        <Link href={dashboardLink.href} onClick={() => setAccountOpen(false)} className="mt-3 block rounded-lg border border-[#d7ebe5] px-3 py-2 text-center text-[10px] font-bold text-[#0d766a] transition hover:bg-[#eaf8f3] dark:border-[#2d625b] dark:text-[#a9ead5] dark:hover:bg-[#1d665c]">{dashboardLink.label}</Link>
+        {dashboardLink && <Link href={dashboardLink.href} onClick={() => setAccountOpen(false)} className="mt-3 block rounded-lg border border-[#d7ebe5] px-3 py-2 text-center text-[10px] font-bold text-[#0d766a] transition hover:bg-[#eaf8f3] dark:border-[#2d625b] dark:text-[#a9ead5] dark:hover:bg-[#1d665c]">{dashboardLink.label}</Link>}
         <button type="button" onClick={onSignOut} disabled={signingOut} className="mt-2 w-full rounded-lg bg-[#145b59] px-3 py-2 text-[10px] font-bold text-white transition hover:bg-[#0c4947] disabled:cursor-not-allowed disabled:opacity-60">{signingOut ? "Signing out..." : "Sign out"}</button>
       </div>}
     </div>
@@ -104,6 +120,8 @@ export default function SiteHeader({ dark, setDark }: { dark: boolean; setDark: 
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const { user, isLoading, signOut } = useAuthSession();
+  const dashboardHref = !isLoading && user ? getDashboardHref(user.role) : null;
+  const dashboardActive = dashboardHref ? isCurrentRoute(pathname, dashboardHref) : false;
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -125,8 +143,9 @@ export default function SiteHeader({ dark, setDark }: { dark: boolean; setDark: 
         <nav className="hidden items-center gap-8 text-[11px] font-medium text-[#526d67] lg:flex dark:text-[#b8d0c7]" aria-label="Primary navigation">
           {navigation.map((item) => {
             const active = isCurrentRoute(pathname, item.href);
-            return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={active ? "border-b-2 border-[#145b59] pb-1 font-bold text-[#145b59] dark:border-[#62c6a5] dark:text-[#62c6a5]" : "transition hover:text-[#145b59] dark:hover:text-[#62c6a5]"}>{item.label}</Link>;
+            return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={desktopNavigationClass(active)}>{item.label}</Link>;
           })}
+          {dashboardHref && <Link href={dashboardHref} aria-current={dashboardActive ? "page" : undefined} className={desktopNavigationClass(dashboardActive)}>Dashboard</Link>}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
           <button onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#dce8e3] text-[#526d67] hover:bg-[#eaf4f1] dark:border-[#31544b] dark:text-[#b8d0c7] dark:hover:bg-[#214640]">
@@ -138,7 +157,7 @@ export default function SiteHeader({ dark, setDark }: { dark: boolean; setDark: 
           {open ? <X size={19} /> : <Menu size={19} />}
         </button>
       </div>
-      {open && <div className="border-t border-[#dce8e3] px-5 py-4 lg:hidden dark:border-[#31544b]"><nav className="flex flex-col gap-3 text-sm text-[#526d67] dark:text-[#b8d0c7]" aria-label="Mobile navigation">{navigation.map((item) => { const active = isCurrentRoute(pathname, item.href); return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)} className={active ? "font-bold text-[#145b59] dark:text-[#62c6a5]" : ""}>{item.label}</Link>; })}<div className="mt-1 flex flex-wrap gap-2">{isLoading ? <span className="h-9 w-28 animate-pulse rounded-lg bg-[#dce8e3] dark:bg-[#31544b]" aria-label="Loading account" /> : user ? <UserAccountControl user={user} onSignOut={handleSignOut} signingOut={signingOut} mobile /> : <><Link href="/login" onClick={() => setOpen(false)} className="rounded-lg border border-[#c6ddd5] px-4 py-2 text-xs font-semibold text-[#145b59] dark:border-[#31544b] dark:text-[#eaf5f0]">Login</Link><Link href="/register" onClick={() => setOpen(false)} className="rounded-lg bg-[#145b59] px-4 py-2 text-xs font-semibold text-white dark:bg-[#62c6a5] dark:text-[#102625]">Register</Link></>}</div></nav></div>}
+      {open && <div className="border-t border-[#dce8e3] px-5 py-4 lg:hidden dark:border-[#31544b]"><nav className="flex flex-col gap-3 text-sm text-[#526d67] dark:text-[#b8d0c7]" aria-label="Mobile navigation">{navigation.map((item) => { const active = isCurrentRoute(pathname, item.href); return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)} className={mobileNavigationClass(active)}>{item.label}</Link>; })}{dashboardHref && <Link href={dashboardHref} aria-current={dashboardActive ? "page" : undefined} onClick={() => setOpen(false)} className={mobileNavigationClass(dashboardActive)}>Dashboard</Link>}<div className="mt-1 flex flex-wrap gap-2">{isLoading ? <span className="h-9 w-28 animate-pulse rounded-lg bg-[#dce8e3] dark:bg-[#31544b]" aria-label="Loading account" /> : user ? <UserAccountControl user={user} onSignOut={handleSignOut} signingOut={signingOut} mobile /> : <><Link href="/login" onClick={() => setOpen(false)} className="rounded-lg border border-[#c6ddd5] px-4 py-2 text-xs font-semibold text-[#145b59] dark:border-[#31544b] dark:text-[#eaf5f0]">Login</Link><Link href="/register" onClick={() => setOpen(false)} className="rounded-lg bg-[#145b59] px-4 py-2 text-xs font-semibold text-white dark:bg-[#62c6a5] dark:text-[#102625]">Register</Link></>}</div></nav></div>}
     </header>
   );
 }

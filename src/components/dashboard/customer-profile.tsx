@@ -1,11 +1,11 @@
 "use client";
 
-import { CalendarDays, Camera, ChefHat, ChevronRight, Heart, LockKeyhole, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { Camera, LockKeyhole, Menu, Moon, Sun, UsersRound } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import BrandLogo from "@/components/shared/brand-logo";
 import ProfileImageUpload from "@/components/auth/profile-image-upload";
+import CustomerSidebar from "@/components/dashboard/customer-sidebar";
 import { useAuthSession } from "@/lib/auth-session";
 import { fetchCustomerProfile, updateCustomerProfile, type CustomerProfile } from "@/lib/customer-profile-api";
 import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
@@ -170,22 +170,7 @@ export default function CustomerProfile() {
 
   return <main className={pageClass}>
     <div className="flex min-h-screen">
-      {mobileOpen && <button type="button" aria-label="Close dashboard menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-[#1d1741]/30 lg:hidden" />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#ded9ee] bg-white px-4 py-5 transition-transform dark:border-[#2c4a45] dark:bg-[#12312e] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center justify-between px-2"><BrandLogo dark={dark} priority /><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close dashboard menu" className="rounded-lg p-1.5 text-[#706b8c] lg:hidden"><X size={18} /></button></div>
-        <nav className="mt-8 space-y-1 text-[11px] font-semibold" aria-label="Dashboard navigation">
-          <Link href="/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><ShieldCheck size={14} /> Dashboard <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><ChefHat size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/bookings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><CalendarDays size={14} /> My Bookings <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><Heart size={14} /> My Wishlist <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#69657f] transition hover:bg-[#f0edff] hover:text-[#5d4ec2] dark:text-[#b2c9c1] dark:hover:bg-[#1a433e] dark:hover:text-[#d0caff]"><WalletCards size={14} /> Payment History <ChevronRight className="ml-auto" size={13} /></Link>
-          <span className="flex items-center gap-3 rounded-lg bg-[#6656cf] px-3 py-2.5 text-white"><UsersRound size={14} /> My Profile</span>
-        </nav>
-        <div className="mt-auto space-y-1">
-          <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[11px] font-semibold text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><ChevronRight className="rotate-180" size={14} /> Back to Home</Link>
-          <button type="button" onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button>
-        </div>
-      </aside>
+      <CustomerSidebar dark={dark} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={handleSignOut} />
 
       <div className="min-w-0 flex-1">
         <header className="border-b border-[#ded9ee] bg-white/90 px-5 py-3 backdrop-blur dark:border-[#2c4a45] dark:bg-[#102625]/90 lg:px-8">

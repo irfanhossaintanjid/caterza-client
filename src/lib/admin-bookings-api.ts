@@ -46,8 +46,7 @@ export type AdminBookingQuery = {
   page?: number;
   limit?: number;
   search?: string;
-  bookingNumber?: string;
-  customerSearch?: string;
+
   manager?: string;
   bookingStatus?: string;
   paymentStatus?: string;
@@ -74,8 +73,7 @@ export async function fetchAdminBookings(query: AdminBookingQuery = {}) {
     paymentStatus: query.paymentStatus || "all",
   });
   if (query.search?.trim()) params.set("search", query.search.trim());
-  if (query.bookingNumber?.trim()) params.set("bookingNumber", query.bookingNumber.trim());
-  if (query.customerSearch?.trim()) params.set("customerSearch", query.customerSearch.trim());
+
   if (query.eventDate) params.set("eventDate", query.eventDate);
   return request<AdminBookingsResponse>(`/api/admin/bookings?${params.toString()}`);
 }

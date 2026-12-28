@@ -1,11 +1,11 @@
 "use client";
 
-import { Bell, CalendarDays, CheckCircle2, ChefHat, ChevronRight, Heart, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { Bell, CalendarDays, CheckCircle2, ChefHat, ChevronRight, Menu, Moon, ShieldCheck, Sun, UsersRound, WalletCards } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import BrandLogo from "@/components/shared/brand-logo";
-import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
+import { DashboardAccount } from "@/components/dashboard/dashboard-account";
+import CustomerSidebar from "@/components/dashboard/customer-sidebar";
 import { useAuthSession } from "@/lib/auth-session";
 import { getUserFacingError, showError } from "@/lib/notifications/toast";
 import { fetchCustomerDashboard, fetchCustomerNotifications, markAllCustomerNotificationsRead, markCustomerNotificationRead, type CustomerDashboardBooking, type CustomerDashboardData, type CustomerNotification } from "@/lib/customer-dashboard-api";
@@ -183,20 +183,7 @@ export default function CustomerDashboard() {
 
   return <main className={`caterza-dashboard ${dark ? "dark min-h-screen bg-[#102625] text-[#eaf5f0]" : "min-h-screen bg-[#f2f8f7] text-[#193936]"}`}>
     <div className="flex min-h-screen">
-      {mobileOpen && <button type="button" aria-label="Close dashboard menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-[#062f2b]/40 lg:hidden" />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center justify-between px-2"><BrandLogo dark={dark} priority /><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close dashboard menu" className="rounded-lg p-1.5 text-[#6f9189] lg:hidden"><X size={18} /></button></div>
-        <nav className="mt-8 space-y-1 text-[11px] font-semibold" aria-label="Dashboard navigation">
-          <a href="#overview" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><ShieldCheck size={14} /> Dashboard</a>
-          <Link href="/dashboard/packages" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><ChefHat size={14} /> Explore Packages <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/bookings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><CalendarDays size={14} /> My Bookings <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Heart size={14} /> My Wishlist <ChevronRight className="ml-auto" size={13} /></Link>
-          <a href="#notifications" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><Bell size={14} /> Notifications {unreadCount > 0 ? <span className="ml-auto rounded-full bg-[#145b59] px-2 py-0.5 text-[8px] font-bold text-white dark:bg-[#62c6a5] dark:text-[#102625]">{unreadCount}</span> : <ChevronRight className="ml-auto" size={13} />}</a>
-          <Link href="/dashboard/payments" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><WalletCards size={14} /> Payment History <ChevronRight className="ml-auto" size={13} /></Link>
-          <Link href="/dashboard/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] transition hover:bg-[#eaf8f3] hover:text-[#0d766a] dark:text-[#afd0c6] dark:hover:bg-[#164c46] dark:hover:text-[#a9ead5]"><UsersRound size={14} /> My Profile <ChevronRight className="ml-auto" size={13} /></Link>
-        </nav>
-<div className="mt-auto space-y-1"><DashboardBackToHome dark={dark} /><button type="button" onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 text-[11px] font-semibold text-[#b14f4f] transition hover:text-[#8e3030]"><ChevronRight className="rotate-180" size={14} /> Logout</button></div>
-      </aside>
+      <CustomerSidebar dark={dark} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={handleSignOut} />
 
       <div className="min-w-0 flex-1">
         <header className="border-b border-[#dce8e3] bg-white/90 px-5 py-3 backdrop-blur dark:border-[#285951] dark:bg-[#092f2c]/90 lg:px-8">

@@ -1,11 +1,11 @@
 "use client";
 
-import { CalendarDays, CheckCircle2, ChefHat, ChevronRight, Menu, Moon, ShieldCheck, Sun, UsersRound, X } from "lucide-react/dist/cjs/lucide-react.js";
+import { ChevronRight, Menu, Moon, Sun } from "lucide-react/dist/cjs/lucide-react.js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import BrandLogo from "@/components/shared/brand-logo";
-import { DashboardAccount, DashboardBackToHome } from "@/components/dashboard/dashboard-account";
+import { DashboardAccount } from "@/components/dashboard/dashboard-account";
+import CustomerSidebar from "@/components/dashboard/customer-sidebar";
 import { useAuthSession } from "@/lib/auth-session";
 import { type CatalogPackage, fetchPackageById } from "@/lib/catalog-api";
 import { createCustomerBooking } from "@/lib/customer-bookings-api";
@@ -134,18 +134,7 @@ export default function CustomerBookingCreate() {
 
   return <main className={`caterza-dashboard ${dark ? "dark min-h-screen bg-[#102625] text-[#eaf5f0]" : "min-h-screen bg-[#f2f8f7] text-[#193936]"}`}>
     <div className="flex min-h-screen">
-      {mobileOpen && <button type="button" aria-label="Close dashboard menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-[#062f2b]/40 lg:hidden" />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-[#dce8e3] bg-white px-4 py-5 transition-transform dark:border-[#285951] dark:bg-[#103b37] lg:static lg:translate-x-0 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center justify-between px-2"><BrandLogo dark={dark} priority /><button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="lg:hidden"><X size={18} /></button></div>
-        <nav className="mt-8 space-y-1 text-[11px] font-semibold" aria-label="Customer dashboard navigation">
-          <Link href="/dashboard/customer" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><ShieldCheck size={14} /> Dashboard</Link>
-          <Link href="/dashboard/customer/packages" className="flex items-center gap-3 rounded-lg bg-[#145b59] px-3 py-2.5 text-white"><ChefHat size={14} /> Explore Packages</Link>
-          <Link href="/dashboard/customer/bookings" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><CalendarDays size={14} /> My Bookings</Link>
-          <Link href="/dashboard/customer/payments" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><UsersRound size={14} /> Payment History</Link>
-          <Link href="/dashboard/customer/reviews" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[#526d67] hover:bg-[#eaf8f3] dark:text-[#afd0c6] dark:hover:bg-[#164c46]"><CheckCircle2 size={14} /> My Reviews</Link>
-        </nav>
-        <div className="mt-auto space-y-1"><DashboardBackToHome dark={dark} /><button type="button" onClick={handleSignOut} className="flex items-center gap-3 px-3 py-2.5 text-left text-[11px] font-semibold text-[#b14f4f]">Logout</button></div>
-      </aside>
+      <CustomerSidebar dark={dark} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} onSignOut={handleSignOut} />
       <div className="min-w-0 flex-1">
         <header className="border-b border-[#dce8e3] bg-white/90 px-5 py-3 dark:border-[#285951] dark:bg-[#092f2c]/90 lg:px-8"><div className="flex items-center gap-3"><button type="button" onClick={() => setMobileOpen(true)} aria-label="Open dashboard menu" className="lg:hidden"><Menu size={20} /></button><div><h1 className="text-base font-bold">Create Booking</h1><p className="text-[10px] text-[#78918c] dark:text-[#afd0c6]">Welcome back, {displayName}</p></div><div className="ml-auto flex items-center gap-2"><button type="button" onClick={() => setDark(!dark)} aria-label="Toggle color theme" className="grid size-8 place-items-center rounded-lg border border-[#d7ebe5] text-[#0d766a]">{dark ? <Sun size={14} /> : <Moon size={14} />}</button><DashboardAccount name={user?.name} email={user?.email} image={user?.image} role={user?.role} dark={dark} /></div></div></header>
         <section className="mx-auto max-w-5xl px-5 py-6 lg:px-8 lg:py-8"><Link href="/dashboard/customer/packages" className="inline-flex items-center gap-2 text-[10px] font-semibold text-[#0b766a]"><ArrowLeft size={13} /> Back to packages</Link>
