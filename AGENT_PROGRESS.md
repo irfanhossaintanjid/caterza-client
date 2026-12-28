@@ -542,3 +542,30 @@ Deploy the current code, then perform the three external acceptance checks above
 
 - No reproducible code-level blocker remains in the audited authentication, role protection, booking, payment, AI, dashboard, toast, or profile workflows.
 - The project is implementation-complete in the current workspace. Final acceptance still depends on deployment and external provider/browser checks documented in Phase 4; those checks are not code gaps and cannot be honestly marked PASS without running against the deployed services.
+
+## Google OAuth local callback diagnosis — Phase 6 (2026-12-28)
+
+- Reproduced the reported register-page Google failure in the browser after accepting the terms checkbox.
+- Google returned the authoritative error `redirect_uri_mismatch` before the callback reached Better Auth. The generated redirect URI was `http://localhost:8000/api/auth/callback/google`.
+- Confirmed the local configuration was mixing environments: the client pointed to the deployed backend and the server used deployed `CLIENT_URL`/`BETTER_AUTH_URL` values while running locally. This could create OAuth state in one environment and send the callback to another.
+- Updated only the local, ignored environment files: client `NEXT_PUBLIC_API_URL` now points to `http://localhost:8000`; server `CLIENT_URL`, `BETTER_AUTH_URL`, and `BETTER_AUTH_JWKS_URL` now use localhost values. No secret values or production Vercel environment variables were changed.
+- Re-tested local social initiation: HTTP 200, CORS origin `http://localhost:3000`, and generated callback `http://localhost:8000/api/auth/callback/google`.
+
+### Required external configuration
+
+Add this exact URI to the same Google OAuth Client's **Authorized redirect URIs**:
+
+`http://localhost:8000/api/auth/callback/google`
+
+Keep the production URI:
+
+`https://caterza-server.vercel.app/api/auth/callback/google`
+
+The frontend URI is not the active Better Auth callback for this architecture. After adding the local backend URI, restart the local server if needed and retry Google sign-up. Production Vercel variables must remain configured with the production frontend/backend origins.
+
+### Phase 6 verification
+
+- Browser reproduction: Google `Error 400: redirect_uri_mismatch` confirmed.
+- Local server: MongoDB connected and API listening on port 8000.
+- Local Google initiation after env alignment: HTTP 200 with the expected localhost backend callback URI.
+- No source-code OAuth bypass, state validation change, secret change, or production environment change was made.
