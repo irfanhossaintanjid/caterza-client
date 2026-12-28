@@ -17,18 +17,30 @@ type SessionPayload = {
   user?: AuthUser | null;
 } | null;
 
-async function fetchCurrentUser() {
-  const response = await fetch(`${API_BASE_URL}/api/auth/get-session`, {
-    credentials: "include",
-    cache: "no-store",
-  });
+let sessionRequest: Promise<AuthUser | null> | null = null;
 
-  if (!response.ok) {
-    return null;
+async function fetchCurrentUser(): Promise<AuthUser | null> {
+  const request = sessionRequest ?? (sessionRequest = (async () => {
+    const response = await fetch(`${API_BASE_URL}/api/auth/get-session`, {
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const payload = await response.json().catch(() => null) as SessionPayload;
+    return payload?.user ?? null;
+  })());
+
+  try {
+    return await request;
+  } finally {
+    if (sessionRequest === request) {
+      sessionRequest = null;
+    }
   }
-
-  const payload = await response.json().catch(() => null) as SessionPayload;
-  return payload?.user ?? null;
 }
 
 export function useAuthSession() {

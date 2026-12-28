@@ -18,7 +18,7 @@ const benefits = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, isLoading: isSessionLoading } = useAuthSession();
+  const { user, isLoading: isSessionLoading, refresh } = useAuthSession();
   const handledGoogleCallback = useRef(false);
   const googleRequestInFlight = useRef(false);
   const [dark, setDark] = useState(false);
@@ -126,6 +126,11 @@ export default function LoginPage() {
 
       if (!response.ok) {
         throw new Error(await readApiError(response, "Unable to sign in. Check your email and password."));
+      }
+
+      const authenticatedUser = await refresh();
+      if (!authenticatedUser) {
+        throw new Error("Sign-in completed, but your session could not be established. Please try again.");
       }
 
       const message = "Signed in successfully. Redirecting...";

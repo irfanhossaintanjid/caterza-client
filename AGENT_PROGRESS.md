@@ -569,3 +569,42 @@ The frontend URI is not the active Better Auth callback for this architecture. A
 - Local server: MongoDB connected and API listening on port 8000.
 - Local Google initiation after env alignment: HTTP 200 with the expected localhost backend callback URI.
 - No source-code OAuth bypass, state validation change, secret change, or production environment change was made.
+
+## Authentication and performance diagnosis — Phase 7 (2026-12-28)
+
+- Confirmed the email/password login false-success bug in [login-page.tsx](./src/components/auth/login-page.tsx): the page showed a success toast and redirected after only an HTTP-success response, without confirming that `/api/auth/get-session` could read the newly created session.
+- Fixed the login flow to call the existing `useAuthSession().refresh()` after the sign-in response and to show success/redirect only when an authenticated user is returned. If the session cannot be read, the existing error path is used instead.
+- Confirmed a frontend performance issue in [auth-session.ts](./src/lib/auth-session.ts): every `useAuthSession()` instance independently requested `/api/auth/get-session`. Added short-lived in-flight request deduplication; no persistent session cache was added, so role/session changes are still re-read on later calls.
+- Confirmed the backend already caches MongoDB connection and initialization promises in [db.js](../../caterza-server/src/config/db.js) and [databaseMiddleware.js](../../caterza-server/src/middleware/databaseMiddleware.js); no repeated-connection fix was necessary.
+- Did not modify `.env`, `.env.local`, Vercel variables, Google credentials, redirect URIs, or Better Auth security settings in this phase.
+
+### Phase 7 verification
+
+- Targeted ESLint for [login-page.tsx](./src/components/auth/login-page.tsx) and [auth-session.ts](./src/lib/auth-session.ts): PASS.
+- Frontend `npx tsc --noEmit`: PASS.
+- Local backend health: HTTP 200 PASS.
+- Unauthenticated Better Auth session endpoint: HTTP 200 with `null` PASS.
+- Invalid email/password login: HTTP 401 with `INVALID_EMAIL_OR_PASSWORD` PASS.
+- Local CORS origin response for `http://localhost:3000`: PASS.
+
+### Exact next step
+
+Run the final frontend production build and backend lint/syntax checks. Then perform a browser check of the login page. A successful email login requires a valid non-production account; a full Google login requires the exact local callback URI to be added in Google Cloud Console.
+
+## Authentication and performance diagnosis — Phase 8 final verification (2026-12-28)
+
+- Frontend production build: PASS with Next.js 16.5.3; compilation, TypeScript, page data, 44/44 static pages, traces, and optimization completed successfully.
+- Backend `npm run lint`: PASS.
+- Backend recursive JavaScript `node --check`: PASS.
+- Browser login page render: PASS at `http://localhost:3000/login`.
+- Browser invalid-login test: PASS; the page remained on login and displayed `Invalid email or password` inline plus an error toast, with no success toast or redirect.
+- Local API smoke tests: health HTTP 200, unauthenticated session HTTP 200 with `null`, invalid credentials HTTP 401, and local CORS origin header all PASS.
+- The successful email-login path could not be tested end-to-end because no valid non-production credentials were provided; no user records were created during this task.
+- The Google flow could not be marked PASS because Google currently rejects the local callback with `redirect_uri_mismatch` before Better Auth receives the callback. The required external URI remains `http://localhost:8000/api/auth/callback/google`; no `.env`, Google Cloud, Vercel variable, credential, or security setting was changed in this task.
+
+### Final remaining items
+
+1. Add the exact local backend callback URI to the same Google OAuth client if local Google testing is required, then run one real browser OAuth flow.
+2. Run one successful email/password login with a safe test account and verify refresh/protected-dashboard access.
+3. Deploy and run the production Google OAuth flow; if it still fails, capture one initiation/callback state pair before further code changes.
+4. Run Stripe test-mode checkout and Manager/Admin ownership tests with safe non-production accounts.
