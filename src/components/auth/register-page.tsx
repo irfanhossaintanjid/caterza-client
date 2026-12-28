@@ -6,7 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/shared/brand-logo";
 import ProfileImageUpload from "@/components/auth/profile-image-upload";
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, getGoogleOAuthErrorMessage, readApiError } from "@/lib/auth-api";
 import { useAuthSession } from "@/lib/auth-session";
 import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
@@ -50,9 +50,10 @@ export default function RegisterPage() {
     if (handledGoogleCallback.current) return;
     const params = new URLSearchParams(window.location.search);
 
-    if (params.get("error") === "google") {
+    const googleErrorMessage = getGoogleOAuthErrorMessage(params, "sign-up");
+    if (googleErrorMessage) {
       handledGoogleCallback.current = true;
-      showError("Google sign-up was cancelled or failed. Please try again.");
+      showError(googleErrorMessage);
       return;
     }
 
@@ -96,7 +97,7 @@ export default function RegisterPage() {
         body: JSON.stringify({
           provider: "google",
           callbackURL: callback.toString(),
-          errorCallbackURL: `${window.location.origin}/register?error=google`,
+          errorCallbackURL: `${window.location.origin}/register?googleError=1`,
           disableRedirect: true,
         }),
       });

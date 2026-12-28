@@ -608,3 +608,22 @@ Run the final frontend production build and backend lint/syntax checks. Then per
 2. Run one successful email/password login with a safe test account and verify refresh/protected-dashboard access.
 3. Deploy and run the production Google OAuth flow; if it still fails, capture one initiation/callback state pair before further code changes.
 4. Run Stripe test-mode checkout and Manager/Admin ownership tests with safe non-production accounts.
+
+## Google OAuth callback diagnostics — Phase 9 (2026-12-28)
+
+- Reproduced the reported post-consent behavior from the browser trace: Google authorization no longer fails at the redirect-URI stage; the backend callback redirects the browser back to the frontend with an OAuth error.
+- Confirmed the existing login and registration pages used `?error=google` as a marker. Better Auth appends its real callback error using the same `error` parameter, so the frontend always read the marker and hid the actual provider/callback error behind a generic toast.
+- Added [getGoogleOAuthErrorMessage](./src/lib/auth-api.ts) and changed both OAuth error callbacks to use a separate `googleError=1` marker. Known safe errors such as `invalid_code`, `state_mismatch`, `access_denied`, and `account_not_linked` now receive actionable messages without exposing secrets or stack traces.
+- Verified the new `invalid_code` message in the browser using a controlled callback query. This does not claim the external Google token exchange is successful; a real Google account flow is still required.
+- Verified local configuration without printing secrets: client ID is configured and matches the ID used in the authorization URL; client secret is present. The secret's validity cannot be proven without a real authorization-code exchange.
+
+### Phase 9 verification
+
+- Targeted ESLint for [auth-api.ts](./src/lib/auth-api.ts), [login-page.tsx](./src/components/auth/login-page.tsx), and [register-page.tsx](./src/components/auth/register-page.tsx): PASS.
+- Frontend `npx tsc --noEmit`: PASS.
+- Controlled frontend callback-error rendering for `invalid_code`: PASS.
+
+### Current Google OAuth boundary
+
+- The remaining failure is after Google permission and before session creation, most consistent with the authorization-code exchange returning `invalid_code` (the screenshot's truncated network request begins with `error=in...`). The exact full callback error must be captured from a fresh attempt after this diagnostic change.
+- Check that the deployed/local `GOOGLE_CLIENT_SECRET` belongs to the same OAuth client as the configured `GOOGLE_CLIENT_ID`, and that the fresh authorization attempt uses the exact callback URI. No secret value was displayed or changed.

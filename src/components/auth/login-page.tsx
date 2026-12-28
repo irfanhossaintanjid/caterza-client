@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/shared/brand-logo";
-import { API_BASE_URL, readApiError } from "@/lib/auth-api";
+import { API_BASE_URL, getGoogleOAuthErrorMessage, readApiError } from "@/lib/auth-api";
 import { useAuthSession } from "@/lib/auth-session";
 import { getUserFacingError, showError, showSuccess } from "@/lib/notifications/toast";
 
@@ -32,10 +32,10 @@ export default function LoginPage() {
     if (handledGoogleCallback.current) return;
     const params = new URLSearchParams(window.location.search);
 
-    if (params.get("error") === "google") {
+    const googleErrorMessage = getGoogleOAuthErrorMessage(params, "sign-in");
+    if (googleErrorMessage) {
       handledGoogleCallback.current = true;
-      const message = "Google sign-in was cancelled or failed. Please try again.";
-      showError(message);
+      showError(googleErrorMessage);
       return;
     }
 
@@ -80,7 +80,7 @@ export default function LoginPage() {
         body: JSON.stringify({
           provider: "google",
           callbackURL: getGoogleCallbackUrl(),
-          errorCallbackURL: `${window.location.origin}/login?error=google`,
+          errorCallbackURL: `${window.location.origin}/login?googleError=1`,
           disableRedirect: true,
         }),
       });
